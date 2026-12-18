@@ -8,7 +8,9 @@ from __future__ import annotations
 import io
 import math
 import zlib
+import threading
 import xml.etree.ElementTree as ET
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
@@ -43,9 +45,46 @@ ALL = POLICY + [t[0] for t in TENORS] + MACRO + IMPACT + list(SEP) + list(SEP_LR
 
 
 # ---------------------------------------------------------------- data loading
-def fred(series: str, start: str) -> pd.Series | None:
+SNAP_FILE = Path(__file__).parent / "data" / "fred_snapshot.csv"  # saved FRED data, used when FRED can't be reached
+_snap: dict[str, pd.Series] = {}
+_snap_lock = threading.Lock()
+
+
+def _load_snap() -> dict[str, pd.Series]:
+    if not _snap and SNAP_FILE.exists():
+        try:
+            df = pd.read_csv(SNAP_FILE, parse_dates=["date"])
+            for k, g in df.groupby("series"):
+                _snap[k] = pd.Series(g["value"].to_numpy(dtype=float), index=pd.DatetimeIndex(g["date"])).dropna()
+        except Exception as e:
+            print("[fred snapshot]", type(e).__name__, e)
+    return _snap
+
+
+def snapshot(series: str) -> pd.Series | None:
+    """Last saved copy of a FRED series (real data, possibly a few days old)."""
+    s = _load_snap().get(series)
+    return s if s is not None and len(s) else None
+
+
+def save_snapshot(got: dict):
+    """Save every series downloaded this round into one CSV, so a host that can't reach FRED still has real data."""
     try:
-        r = requests.get(FRED_CSV, params={"id": series, "cosd": start}, headers=UA, timeout=20)
+        with _snap_lock:
+            snap = dict(_load_snap())
+            snap.update({k: v for k, v in got.items() if v is not None})
+            rows = [pd.DataFrame({"date": v.index.strftime("%Y-%m-%d"), "series": k, "value": v.to_numpy()})
+                    for k, v in sorted(snap.items())]
+            SNAP_FILE.parent.mkdir(parents=True, exist_ok=True)
+            pd.concat(rows).to_csv(SNAP_FILE, index=False)
+            _snap.clear(); _snap.update(snap)
+    except Exception as e:
+        print("[fred save]", type(e).__name__, e)
+
+
+def fred(series: str, start: str, timeout: float = 20) -> pd.Series | None:
+    try:
+        r = requests.get(FRED_CSV, params={"id": series, "cosd": start}, headers=UA, timeout=timeout)
         r.raise_for_status()
         df = pd.read_csv(io.StringIO(r.text))
         s = pd.to_numeric(df.iloc[:, 1], errors="coerce")
@@ -98,10 +137,27 @@ def _demo(series: str) -> pd.Series:
     return pd.Series(level + walk - walk[-1], idx)
 
 
+SNAP_INFO: dict = {"as_of": None}  # set when the FED screen is showing saved FRED data instead of a live download
+
+
 def load_all() -> tuple[dict[str, pd.Series], bool]:
     start = (date.today() - timedelta(days=365 * 11)).isoformat()
-    with ThreadPoolExecutor(max_workers=8) as ex:
-        got = dict(zip(ALL, ex.map(lambda s: fred(s, start), ALL)))
+    SNAP_INFO["as_of"] = None
+    # Quick probe first: some cloud hosts can't reach FRED, and waiting out 30 timeouts makes the screen hang.
+    probe = fred("DGS10", start, timeout=8)
+    if probe is not None:
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            got = dict(zip(ALL, ex.map(lambda s: probe if s == "DGS10" else fred(s, start), ALL)))
+        save_snapshot(got)
+        # fill any series that failed from the saved copy
+        for k, v in got.items():
+            if v is None:
+                got[k] = snapshot(k)
+    else:
+        got = {s: snapshot(s) for s in ALL}
+        daily = [got[k] for k in POLICY + [t[0] for t in TENORS] if got.get(k) is not None]
+        if daily:
+            SNAP_INFO["as_of"] = max(v.index[-1] for v in daily).strftime("%Y-%m-%d")
     if sum(v is not None for v in got.values()) == 0:
         return {s: _demo(s) for s in ALL}, True
     return {k: v for k, v in got.items() if v is not None}, False
@@ -147,7 +203,7 @@ def build_router(fetch_many, cached):
     @router.get("/api/fed")
     def fed():
         S, demo = data()
-        out = {"demo": demo, "next_meeting": next_meeting(), "fomc": [{"date": d, "sep": s} for d, s in FOMC]}
+        out = {"demo": demo, "snapshot": SNAP_INFO["as_of"], "next_meeting": next_meeting(), "fomc": [{"date": d, "sep": s} for d, s in FOMC]}
 
         # ---- policy rate
         if "DFEDTARU" in S:
