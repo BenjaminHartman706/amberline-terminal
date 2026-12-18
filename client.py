@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -695,7 +696,7 @@ def build_router(fetch_many, cached, norm, yf_lock):
             try:
                 with yf_lock:
                     raw = yf.download(syms, start="1999-12-01", interval="1d", auto_adjust=True, group_by="ticker",
-                                      progress=False, threads=True, timeout=30)
+                                      progress=False, threads=8 if os.environ.get("RENDER") else True, timeout=30)
                 for s in syms:
                     try:
                         c = (raw[s] if isinstance(raw.columns, pd.MultiIndex) else raw)["Close"].dropna()
@@ -801,7 +802,7 @@ def build_router(fetch_many, cached, norm, yf_lock):
         return cached(f"stress:{key}", lambda: stress(hs), ttl=3600)
 
     def warm():  # pre-load history for the sample portfolios so the first STRESS opens fast
-        time.sleep(8)
+        time.sleep(150 if os.environ.get("RENDER") else 8)  # let the first visitor's page load first
         try:
             stress(SAMPLES[0]["holdings"])
         except Exception as e:  # noqa: BLE001
