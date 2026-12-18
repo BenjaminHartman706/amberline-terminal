@@ -1,23 +1,26 @@
 # Keeps the live site awake. Render's free plan puts the app to sleep after 15 minutes
-# with no visitors, and waking it back up has been failing (502 errors). Pinging it
-# every 5 minutes means it never goes to sleep.
+# with no visitors, and waking it back up has failed with 502 errors.
+#
+# GitHub often starts scheduled jobs late, so instead of one quick ping per run, each run
+# stays on for almost 6 hours and pings every 4 minutes. A new run starts every 2 hours,
+# so a few overlap and the pings keep going even if some runs start late.
 name: Keep site awake
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "7 */2 * * *"
+  push:
+    branches: [main]
   workflow_dispatch:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 355
     steps:
-      - name: Ping the site
+      - name: Ping the site every 4 minutes for about 5h 50m
         run: |
-          for i in 1 2 3; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 https://amberline-terminal.onrender.com/) || true
-            echo "Attempt $i: HTTP $code"
-            if [ "$code" = "200" ]; then exit 0; fi
-            sleep 20
+          end=$(( $(date +%s) + 350*60 ))
+          while [ $(date +%s) -lt $end ]; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 https://amberline-terminal.onrender.com/healthz) || true
+            echo "$(date -u +%H:%M) HTTP $code"
+            sleep 240
           done
-          echo "Site did not answer with 200"
-          exit 1
