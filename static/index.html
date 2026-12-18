@@ -12,7 +12,7 @@
   <div class="brand">AMBERLINE<span>TERMINAL</span></div>
   <div class="cmd">
     <span class="prompt">&gt;</span>
-    <input id="cmd" autocomplete="off" spellcheck="false" placeholder="Type any ticker or function and press Enter  (AAPL · SPX · FED · MOST · ERN · FX · TOP · HELP)">
+    <input id="cmd" autocomplete="off" spellcheck="false" placeholder="Type any ticker or function and press Enter  (AAPL · SPX · FED · MOST · ERN · FX · TOP · RADAR · STRESS · HELP)">
     <span class="go">GO</span>
   </div>
   <div class="status"><span id="feed" class="pill">CONNECTING</span><span id="clock"></span></div>
@@ -24,6 +24,8 @@
   <button data-cmd="ERN" class="fedkey"><b>F4</b> EARNINGS</button>
   <button data-cmd="FX" class="fedkey"><b>F5</b> FX &amp; DOLLAR</button>
   <button data-cmd="TOP" class="fedkey"><b>F6</b> TOP NEWS</button>
+  <button data-cmd="RADAR" class="clientkey"><b>F7</b> CLIENT RADAR</button>
+  <button data-cmd="STRESS" class="clientkey"><b>F8</b> STRESS TEST</button>
   <button data-cmd="REFRESH"><b>F9</b> REFRESH</button>
   <button data-cmd="HELP"><b>F10</b> HELP</button>
   <span id="msg" class="msg"></span>
@@ -240,6 +242,79 @@
   </div>
 </main>
 
+<main class="view hidden" id="radar-view">
+  <div class="toolbar">
+    <span class="tb-title">RADAR · CLIENT NEWS RADAR</span>
+    <span class="tb-lab">PORTFOLIO</span><select class="pf-pick"></select><button class="pf-edit">EDIT HOLDINGS</button>
+    <span class="tb-lab">SHOW</span><span class="seg" id="radar-filter"><a data-v="all" class="on">ALL</a><a data-v="HIGH">HIGH ONLY</a><a data-v="news">NEWS</a><a data-v="move">PRICE MOVES</a><a data-v="earnings">EARNINGS</a><a data-v="market">MARKET-WIDE</a></span>
+    <span class="tb-info" id="radar-upd">Loading…</span>
+  </div>
+  <div class="illus"><b>ILLUSTRATIVE</b> · Sample portfolio, not a real client. For discussion only; not investment, tax or legal advice. Rankings are automatic and rule-based.</div>
+  <div class="grid3 radar">
+    <div class="col">
+      <div class="panel"><div class="ph"><span>YOUR PORTFOLIO TODAY</span><span class="tag" id="radar-pfname"></span></div><div class="pb" id="radar-sum"><div class="loading">Loading your holdings…</div></div></div>
+      <div class="panel grow"><div class="ph"><span>HOLDINGS</span><span class="tag">CLICK TO CHART</span></div><div class="pb scroll"><table class="tbl" id="radar-hold"></table></div></div>
+      <div class="panel"><div class="ph"><span>WHAT YOU REALLY OWN · LOOK-THROUGH</span><span class="tag">STOCKS INSIDE YOUR FUNDS</span></div><div class="pb" id="radar-expo"></div></div>
+    </div>
+    <div class="col">
+      <div class="panel grow"><div class="ph"><span id="radar-title">THE RADAR · RANKED BY IMPORTANCE TO THIS PORTFOLIO</span></div><div class="pb scroll" id="radar-list"><div class="loading">Scanning news, price moves and earnings dates for your names… (first load takes 10-20 seconds)</div></div></div>
+    </div>
+    <div class="col">
+      <div class="panel"><div class="ph"><span>UPCOMING EARNINGS THAT TOUCH YOUR NAMES</span><span class="tag">NEXT 60 DAYS</span></div><div class="pb" id="radar-ern"></div></div>
+      <div class="panel"><div class="ph"><span>WHAT MOVED YOUR PORTFOLIO TODAY</span><span class="tag">$ CHANGE</span></div><div class="pb" id="radar-contrib"></div></div>
+      <div class="panel grow"><div class="ph"><span>HOW THE RADAR RANKS</span></div><div class="pb scroll note" id="radar-how">
+        <p>Every item gets a score from three plain rules:</p>
+        <p><b>1. How much you own.</b> A story about a stock that is 30% of the portfolio outranks one about a 1% position. Funds count too: owning VOO means owning a slice of Apple, Nvidia and Microsoft, so their news shows up here.</p>
+        <p><b>2. What kind of event it is.</b> Earnings, profit warnings, lawsuits and regulators, mergers and CEO changes rank above analyst calls, which rank above product news. Unusual price moves are measured against the stock's normal daily swing.</p>
+        <p><b>3. How fresh it is.</b> Older items fade. The same story from several outlets is merged, and wider coverage ranks higher.</p>
+        <p>Sources: Yahoo Finance headlines for each ticker and the public RSS feeds of WSJ, FT, Bloomberg, CNBC, MarketWatch, NYT and The Economist (headline and teaser only). Earnings dates and prices: Yahoo Finance.</p>
+      </div></div>
+    </div>
+  </div>
+</main>
+
+<main class="view hidden" id="stress-view">
+  <div class="toolbar">
+    <span class="tb-title">STRESS · PORTFOLIO STRESS TEST</span>
+    <span class="tb-lab">PORTFOLIO</span><select class="pf-pick"></select><button class="pf-edit">EDIT HOLDINGS</button>
+    <span class="tb-lab">SCENARIO</span><span class="seg" id="st-pick"></span>
+    <span class="tb-info" id="st-upd">Loading…</span>
+  </div>
+  <div class="illus"><b>ILLUSTRATIVE</b> · Hypothetical: applies past market moves to today's sample portfolio. Past performance does not predict future results. Tax figures are rough estimates, not tax advice.</div>
+  <div class="grid3 stress">
+    <div class="col">
+      <div class="panel"><div class="ph"><span>PAST MARKET DROPS · HOW THIS PORTFOLIO HOLDS UP</span><span class="tag">CLICK ONE</span></div><div class="pb" id="st-cards"><div class="loading">Replaying history… (first load can take 20-30 seconds)</div></div></div>
+      <div class="panel grow"><div class="ph"><span id="st-what-title">WHAT HAPPENED</span></div><div class="pb scroll" id="st-what"></div></div>
+    </div>
+    <div class="col">
+      <div class="panel grow"><div class="ph"><span id="st-title">PORTFOLIO vs S&amp;P 500</span><span class="tag" id="st-dates"></span></div>
+        <div class="legend"><span><b style="color:#ffa028">■</b> THIS PORTFOLIO</span><span><b style="color:#4fa3ff">■</b> S&amp;P 500 (TOTAL RETURN)</span><span class="sub">% change from the market's peak · includes dividends</span></div>
+        <div class="pb chartbox" style="min-height:230px"><canvas id="st-chart"></canvas></div></div>
+      <div class="panel"><div class="ph"><span>BY HOLDING · AT THE PORTFOLIO'S WORST POINT</span><span class="tag" id="st-worst-date"></span></div><div class="pb" style="overflow:auto"><table class="tbl" id="st-hold"></table></div></div>
+    </div>
+    <div class="col">
+      <div class="panel grow"><div class="ph"><span>TAX IMPACT · SIMPLE ESTIMATE</span><span class="tag">ILLUSTRATIVE</span></div>
+        <div class="pb scroll" id="tax">
+          <div class="taxrates">RATES <label>FEDERAL LTCG <input id="tx-fed" value="20">%</label> <label>NIIT <input id="tx-niit" value="3.8">%</label> <label>STATE <input id="tx-state" value="13.3">%</label></div>
+          <div class="note2">Defaults: top 2026 federal long-term rate (20%) + 3.8% net investment income tax + California's top rate (13.3%; CA taxes gains as ordinary income). Assumes long-term holdings; ignores AMT, state deduction limits and lot-level detail.</div>
+          <div id="tax-out"></div>
+        </div></div>
+    </div>
+  </div>
+</main>
+
+<div id="pf-modal" class="modal hidden">
+  <div class="modal-box" style="width:640px">
+    <div class="ph"><span>CLIENT PORTFOLIO · HOLDINGS</span><a id="pf-close">ESC ✕</a></div>
+    <div class="pb">
+      <div class="note" style="margin-bottom:6px">Enter each stock, fund or ETF with its market value. Cost basis is optional (used only for the tax estimate). Type CASH for cash. Saved in this browser only.</div>
+      <div id="pf-samples" style="margin-bottom:6px"></div>
+      <table class="tbl" id="pf-rows"></table>
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center"><button id="pf-add" class="btn2">+ ADD ROW</button><span class="sub" id="pf-total"></span><button id="pf-save" class="btn1" style="margin-left:auto">SAVE &amp; RUN</button></div>
+    </div>
+  </div>
+</div>
+
 <div id="help" class="modal hidden">
   <div class="modal-box">
     <div class="ph"><span>HELP · COMMANDS</span><a id="help-close">ESC ✕</a></div>
@@ -258,10 +333,12 @@
         <tr><td>REFRESH</td><td>Reload all data (F9)</td></tr>
         <tr><td>FX</td><td>Currencies: dollar index, USD vs world, cross rates, converter (also FXC, WCRS, F5). Type EURUSD, USDJPY or DXY for a chart; EURUSD CURNCY GP opens the full chart</td></tr>
         <tr><td>TOP</td><td>Top market news today from WSJ, FT, Bloomberg, CNBC, MarketWatch, Yahoo, NYT and The Economist, with The Read, themes and stocks in the news (also N, NEWS, F6). TOP FED or TOP OIL filters by a word</td></tr>
-        <tr><td>F1–F6</td><td>S&amp;P 500, FED, MOST, ERN, FX, TOP</td></tr>
+        <tr><td>RADAR</td><td>Client News Radar: news, price moves and earnings dates touching a client's holdings (looking through funds to their top stocks), ranked by importance to that portfolio with a plain-English "why it matters" (also CR, CLIENT, PORT, F7). RADAR B loads sample B; RADAR NVDA 500000 VOO 1000000 sets your own holdings</td></tr>
+        <tr><td>STRESS</td><td>Portfolio stress test: how the same portfolio would have held up in 2008, 2022, 2020, 2000-02 and late 2018, plus a simple tax-impact estimate (also SCEN, SIM, TAX, F8). STRESS 2022 jumps to a scenario</td></tr>
+        <tr><td>F1–F8</td><td>S&amp;P 500, FED, MOST, ERN, FX, TOP, RADAR, STRESS</td></tr>
         <tr><td>/</td><td>Jump to the command bar from anywhere</td></tr>
       </table>
-      <p class="note">Data: Yahoo Finance via yfinance (free; prices update on screen about every 30 seconds, real-time for most US stocks, up to ~15 min delayed for some indexes). For education only, not investment advice. Backtests ignore trading costs and taxes.</p>
+      <p class="note">Data: Yahoo Finance via yfinance (free; prices update on screen about every 30 seconds, real-time for most US stocks, up to ~15 min delayed for some indexes). For education only, not investment advice. Backtests ignore trading costs and taxes. RADAR and STRESS use sample portfolios and are illustrative only.</p>
     </div>
   </div>
 </div>

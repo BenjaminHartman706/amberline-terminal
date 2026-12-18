@@ -391,10 +391,12 @@ async function loadFed() {
 }
 function showView(v, quiet) {
   state.view = v;
-  [["eq", "#eq-view"], ["fed", "#fed-view"], ["most", "#most-view"], ["ern", "#ern-view"], ["fx", "#fx-view"], ["top", "#top-view"]].forEach(([k, id]) => $(id).classList.toggle("hidden", v !== k));
+  [["eq", "#eq-view"], ["fed", "#fed-view"], ["most", "#most-view"], ["ern", "#ern-view"], ["fx", "#fx-view"], ["top", "#top-view"], ["radar", "#radar-view"], ["stress", "#stress-view"]].forEach(([k, id]) => $(id).classList.toggle("hidden", v !== k));
   if (v === "fed") { if (!state.fed) loadFed(); else requestAnimationFrame(() => renderFed(state.fed)); }
   else if (v === "fx") { if (!state.fxData) loadFx(); else requestAnimationFrame(() => { drawFxChart(); }); }
   else if (v === "top") loadTop();
+  else if (v === "radar") loadRadar(state.client.radar && Date.now() - state.client.radarAt > 5 * 60 * 1000);
+  else if (v === "stress") loadStress();
   else if (v === "most") { if (!state.mostLoaded) { state.mostLoaded = true; loadMovers(); } }
   else if (v === "ern") { if (!state.ernCalLoaded) { state.ernCalLoaded = true; loadErnCalendar(); } if (!quiet) loadErn(); else if (state.ern.data) requestAnimationFrame(() => drawErnChart(state.ern.data.hist)); }
   else requestAnimationFrame(() => { drawChart(); drawEquity(); });
@@ -660,6 +662,197 @@ function renderTop() {
       <div class="meta"><b style="color:var(--amber-dim)">${esc(s.src)}</b> ${esc(s.section || "")} · ${hhmm(s.time)}</div></div>`).join("") || `<div class="sub">Nothing from this outlet right now.</div>`;
   $("#top-status").innerHTML = d.status.map(x => `<div title="${esc(x.failed.join("; "))}"><span class="${x.ok ? "ok" : "bad"}">●</span> ${esc(x.outlet)} <span class="sub">${x.ok ? `${x.items} items` : "unreachable"}${x.failed.length && x.ok ? ` · ${x.failed.length} feed(s) down` : ""}${d.outlets[x.src]?.paywall ? " · subscriber site, headline + teaser only" : ""}</span></div>`).join("");
 }
+// ---------- CLIENT screens: RADAR (client news radar) and STRESS (stress test + tax estimate)
+const m$ = (v, sgn) => { if (v == null || isNaN(v)) return "—"; const a = Math.abs(v), s = v < 0 ? "-" : sgn && v > 0 ? "+" : "";
+  return s + (a >= 1e9 ? "$" + (a / 1e9).toFixed(2) + "B" : a >= 1e6 ? "$" + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2) + "M" : a >= 1e3 ? "$" + Math.round(a / 1e3) + "K" : "$" + Math.round(a)); };
+const m$c = v => v == null ? "—" : `<span class="${sign(v)}">${m$(v, true)}</span>`;
+state.client = { samples: null, scenarios: null, radar: null, stress: null, filter: "all", sc: "gfc", raise: 1000000 };
+state.pf = JSON.parse(localStorage.getItem("clientPf") || "null");
+const pfQuery = () => state.pf.holdings.map(h => `${h.sym}:${Math.round(h.amt)}${h.basis != null && h.basis !== "" ? ":" + Math.round(h.basis) : ""}`).join(",");
+const pfName = () => state.pf.key === "custom" ? "Custom portfolio" : (state.client.samples.find(s => s.key === state.pf.key) || {}).name || "Portfolio";
+async function ensureSamples() {
+  const C = state.client; if (C.samples) return;
+  const d = await api("/api/client/samples"); C.samples = d.samples; C.scenarios = d.scenarios;
+  if (!state.pf || !state.pf.holdings?.length) state.pf = { key: "founder", holdings: d.samples[0].holdings.map(h => ({ ...h })) };
+  document.querySelectorAll(".pf-pick").forEach(sel => {
+    sel.innerHTML = C.samples.map(s => `<option value="${s.key}">${esc(s.name)}</option>`).join("") + `<option value="custom">Custom portfolio (your own)</option>`;
+    sel.onchange = () => { if (sel.value === "custom") { state.pf.key = "custom"; return openPf(); } setPf(sel.value); };
+  });
+  $("#st-pick").innerHTML = C.scenarios.map(s => `<a data-v="${s.key}">${s.short}</a>`).join("");
+  $("#st-pick").querySelectorAll("a").forEach(a => a.onclick = () => { C.sc = a.dataset.v; renderStress(); });
+}
+function syncPick() { document.querySelectorAll(".pf-pick").forEach(sel => sel.value = state.pf.key); }
+function setPf(key, holdings) {
+  const s = state.client.samples.find(x => x.key === key);
+  state.pf = { key: s ? key : "custom", holdings: holdings || (s ? s.holdings.map(h => ({ ...h })) : state.pf.holdings) };
+  localStorage.setItem("clientPf", JSON.stringify(state.pf)); syncPick();
+  state.client.radar = state.client.stress = null;
+  if (state.view === "radar") loadRadar(); else if (state.view === "stress") loadStress();
+}
+// --- holdings editor
+function openPf() {
+  const rows = state.pf.holdings.length ? state.pf.holdings : [{ sym: "", amt: "", basis: "" }];
+  $("#pf-samples").innerHTML = `<span class="sub">LOAD A SAMPLE:</span> ` + state.client.samples.map(s => `<button class="btn2" data-k="${s.key}" title="${esc(s.note)}">${esc(s.name.split("·")[0].trim())}</button>`).join("");
+  $("#pf-samples").querySelectorAll("button").forEach(b => b.onclick = () => { pfRows(state.client.samples.find(s => s.key === b.dataset.k).holdings); state.pfDraftKey = b.dataset.k; });
+  state.pfDraftKey = state.pf.key; pfRows(rows); $("#pf-modal").classList.remove("hidden");
+}
+function pfRows(rows) {
+  $("#pf-rows").innerHTML = `<tr><th>TICKER</th><th>MARKET VALUE $</th><th>COST BASIS $ (optional)</th><th></th></tr>` + rows.map(h => `<tr>
+    <td><input class="t" value="${esc(h.sym)}" placeholder="e.g. AAPL"></td><td><input class="a" value="${h.amt ? Math.round(h.amt) : ""}" placeholder="1000000"></td>
+    <td><input class="b" value="${h.basis != null && h.basis !== "" ? Math.round(h.basis) : ""}" placeholder="—"></td><td><a title="Remove">✕</a></td></tr>`).join("");
+  $("#pf-rows").querySelectorAll("a").forEach(a => a.onclick = () => { a.closest("tr").remove(); pfTotal(); state.pfDraftKey = "custom"; });
+  $("#pf-rows").querySelectorAll("input").forEach(i => { i.oninput = () => { pfTotal(); state.pfDraftKey = "custom"; }; i.onkeydown = e => { if (e.key === "Enter") $("#pf-save").click(); }; });
+  pfTotal();
+}
+const num = v => parseFloat(String(v).replace(/[$,\s]/g, "").replace(/k$/i, "e3").replace(/m$/i, "e6"));
+function pfRead() {
+  return [...$("#pf-rows").querySelectorAll("tr")].slice(1).map(tr => ({ sym: tr.querySelector(".t").value.trim().toUpperCase(), amt: num(tr.querySelector(".a").value), basis: tr.querySelector(".b").value.trim() ? num(tr.querySelector(".b").value) : null }))
+    .filter(h => h.sym && h.amt > 0);
+}
+function pfTotal() { const hs = pfRead(); $("#pf-total").textContent = `${hs.length} holdings · total ${m$(hs.reduce((a, h) => a + h.amt, 0))}`; }
+$("#pf-add").onclick = () => {
+  const keep = [...$("#pf-rows").querySelectorAll("tr")].slice(1).map(tr => ({ sym: tr.querySelector(".t").value, amt: num(tr.querySelector(".a").value) || "", basis: tr.querySelector(".b").value ? num(tr.querySelector(".b").value) : "" }));
+  keep.push({ sym: "", amt: "", basis: "" }); pfRows(keep); $("#pf-rows").querySelector("tr:last-child .t").focus();
+};
+$("#pf-save").onclick = () => { const hs = pfRead(); if (!hs.length) return say("Add at least one holding"); $("#pf-modal").classList.add("hidden"); setPf(state.pfDraftKey || "custom", hs); };
+$("#pf-close").onclick = () => { $("#pf-modal").classList.add("hidden"); syncPick(); };
+document.querySelectorAll(".pf-edit").forEach(b => b.onclick = () => ensureSamples().then(openPf));
+
+// --- RADAR
+async function loadRadar(force) {
+  await ensureSamples(); syncPick(); const C = state.client;
+  if (C.radar && !force) return renderRadar();
+  $("#radar-upd").textContent = "Scanning news, price moves and earnings…";
+  if (!C.radar) $("#radar-list").innerHTML = `<div class="loading">Scanning news, price moves and earnings dates for your names… (first load takes 10-20 seconds)</div>`;
+  const q = pfQuery(); C.radarQ = q;
+  try { const d = await api(`/api/radar?h=${encodeURIComponent(q)}`); if (C.radarQ !== q) return; C.radar = d; C.radarAt = Date.now(); renderRadar(); }
+  catch (e) { $("#radar-list").innerHTML = `<div class="down">Radar error: ${esc(e.message)}</div>`; $("#radar-upd").textContent = ""; }
+}
+function renderRadar() {
+  const C = state.client, d = C.radar; if (!d) return; setFeed(d.demo);
+  const top = d.events[0];
+  $("#radar-upd").innerHTML = `${d.events.length} items · updated ${hhmm(d.updated)} · refreshes every 5 min`;
+  $("#radar-sum").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="pfbig">${m$(d.total)}</span><span>${m$c(d.day_chg)} ${pct(d.day_pct)} <span class="sub">TODAY</span></span></div>
+    <div class="sumgrid"><div><span class="sub">STOCKS &amp; STOCK FUNDS</span><span>${fmt(d.equity_w, 0)}%</span></div><div><span class="sub">BONDS &amp; CASH-LIKE</span><span>${fmt(d.bond_w, 0)}%</span></div>
+    <div><span class="sub">HIGH-PRIORITY ITEMS</span><span class="${d.events.some(e => e.level === "HIGH") ? "down" : ""}">${d.events.filter(e => e.level === "HIGH").length}</span></div><div><span class="sub">EARNINGS ≤ 30 DAYS</span><span>${d.earnings.filter(e => e.days_to <= 30).length}</span></div></div>
+    ${top ? `<div class="verdict"><b>TOP OF THE RADAR:</b> ${esc(top.title)}</div>` : ""}`;
+  $("#radar-hold").innerHTML = `<tr><th>HOLDING</th><th>VALUE</th><th>WT</th><th>1D</th><th>YTD</th><th>EARNINGS</th></tr>` + d.holdings.map(h => `<tr class="click" data-sym="${esc(h.sym)}">
+    <td><span class="sym">${esc(h.sym)}</span><div class="sub" style="max-width:150px;overflow:hidden;text-overflow:ellipsis">${esc(h.name)}</div></td><td class="n">${m$(h.amt)}</td><td class="n">${fmt(h.w, 1)}%</td>
+    <td class="n">${pct(h.d1)}</td><td class="n">${pct(h.ytd, 1)}</td><td class="n">${h.ern ? `<span title="in ${h.ern_days} days">${h.ern.slice(5)}</span>` : `<span class="sub">${h.type === "EQUITY" ? "—" : "fund"}</span>`}</td></tr>`).join("");
+  $("#radar-hold").querySelectorAll("tr[data-sym]").forEach(tr => tr.onclick = () => { if (tr.dataset.sym === "CASH") return; showView("eq"); load(tr.dataset.sym); });
+  const mx = Math.max(...d.exposure.map(e => e.w), 1);
+  $("#radar-expo").innerHTML = `<table class="tbl">${d.exposure.slice(0, 9).map(e => `<tr><td><span class="sym">${esc(e.sym)}</span> <span class="sub">${esc(e.name.slice(0, 22))}</span></td>
+      <td class="n" style="width:90px"><span class="wbar" style="width:${Math.round(e.w / mx * 60)}px"></span></td><td class="n">${fmt(e.w, 1)}%</td>
+      <td class="via">${e.via.map(v => v.sym === "direct" ? "direct" : v.sym).join(" + ")}</td></tr>`).join("")}</table>
+    <div class="note2">Combines stocks you own directly with each fund's top 10 holdings. Your stock funds hold many more names than shown.</div>`;
+  const F = C.filter, list = d.events.filter(e => F === "all" || (F === "HIGH" ? e.level === "HIGH" : F === "move" ? (e.kind === "move" || e.kind === "level") : e.kind === F));
+  $("#radar-list").innerHTML = list.length ? list.map((e, i) => `<div class="ev ${e.level}">
+      <div class="hd"><span class="rank">${i + 1}</span>${e.link ? `<a class="t" href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.title)}</a>` : `<span class="t">${esc(e.title)}</span>`}</div>
+      <div class="why"><b>Why it matters:</b> ${esc(e.why)}</div>
+      ${e.held || e.impact ? `<div class="held">${esc(e.held)} ${esc(e.impact)}</div>` : ""}
+      <div class="meta"><span class="lvl ${e.level}">${e.level}</span><span class="cat">${esc(e.cat)}</span>${e.src ? `<span class="src">${esc(e.src)}</span>` : ""}
+        ${e.time && e.kind === "news" || e.kind === "market" ? `<span>${ago(e.time)}</span>` : ""}
+        ${e.also?.length ? `<span>also ${e.also.map(a => `<a class="src alt" href="${esc(a.link)}" target="_blank" rel="noopener" title="${esc(a.title)}">${esc(a.src || "")}</a>`).join("")}</span>` : ""}
+        ${e.syms.map(s => `<span class="chip" data-sym="${esc(s)}">${esc(s)}</span>`).join("")}</div></div>`).join("")
+    : `<div class="sub" style="padding:8px">Nothing in this filter right now.</div>`;
+  $("#radar-list").querySelectorAll(".chip[data-sym]").forEach(el => el.onclick = () => { showView("eq"); load(el.dataset.sym); });
+  $("#radar-title").textContent = F === "all" ? "THE RADAR · RANKED BY IMPORTANCE TO THIS PORTFOLIO" : `THE RADAR · ${$("#radar-filter a.on").textContent} (${list.length})`;
+  $("#radar-ern").innerHTML = d.earnings.length ? `<table class="tbl"><tr><th>DATE</th><th>COMPANY</th><th>YOUR EXPOSURE</th><th>TYPICAL MOVE</th></tr>${d.earnings.map(e => `<tr class="click" data-sym="${esc(e.sym)}">
+      <td>${e.date.slice(5)} <span class="sub">${e.days_to === 0 ? "today" : e.days_to + "d"}</span></td><td><span class="sym">${esc(e.sym)}</span> <span class="sub">${e.timing === "before the open" ? "BMO" : e.timing ? "AMC" : ""}</span></td>
+      <td class="n">${fmt(e.w, 1)}% <span class="sub">${e.via.map(v => v === "direct" ? "direct" : v).join("+")}</span></td><td class="n">${e.avg_move ? "±" + fmt(e.avg_move, 1) + "%" : "—"}</td></tr>`).join("")}</table>
+      <div class="note2">Typical move = average next-day stock move after its recent reports. BMO = before the open, AMC = after the close.</div>` : `<div class="sub">No earnings dates found in the next 60 days.</div>`;
+  $("#radar-ern").querySelectorAll("tr[data-sym]").forEach(tr => tr.onclick = () => loadErn(tr.dataset.sym));
+  const cs = d.holdings.filter(h => h.chg).sort((a, b) => Math.abs(b.chg) - Math.abs(a.chg)), cm = Math.max(1, ...cs.map(h => Math.abs(h.chg)));
+  $("#radar-contrib").innerHTML = cs.length ? cs.slice(0, 8).map(h => `<div class="secrow" data-sym="${esc(h.sym)}"><span><span class="sym">${esc(h.sym)}</span> <span class="sub">${pct(h.d1)}</span></span>
+      <div class="bar"><div class="mid"></div><i style="${h.chg >= 0 ? "left:50%" : "right:50%"};width:${Math.abs(h.chg) / cm * 50}%;background:${h.chg >= 0 ? "var(--up)" : "var(--down)"}"></i></div><span style="text-align:right">${m$c(h.chg)}</span></div>`).join("")
+    : `<div class="sub">No price changes yet today.</div>`;
+  $("#radar-contrib").querySelectorAll("[data-sym]").forEach(el => el.onclick = () => { showView("eq"); load(el.dataset.sym); });
+}
+document.querySelectorAll("#radar-filter a").forEach(a => a.onclick = () => { state.client.filter = a.dataset.v; document.querySelectorAll("#radar-filter a").forEach(x => x.classList.toggle("on", x === a)); renderRadar(); });
+
+// --- STRESS
+async function loadStress(force) {
+  await ensureSamples(); syncPick(); const C = state.client;
+  if (C.stress && !force) return renderStress();
+  $("#st-upd").textContent = "Replaying history…";
+  if (!C.stress) $("#st-cards").innerHTML = `<div class="loading">Replaying history… (first load can take 20-30 seconds)</div>`;
+  const q = pfQuery(); C.stressQ = q;
+  try { const d = await api(`/api/stress?h=${encodeURIComponent(q)}`); if (C.stressQ !== q) return; C.stress = d; renderStress(); }
+  catch (e) { $("#st-cards").innerHTML = `<div class="down">Stress test error: ${esc(e.message)}</div>`; $("#st-upd").textContent = ""; }
+}
+function renderStress() {
+  const C = state.client, d = C.stress; if (!d) return;
+  const sc = d.scenarios.find(s => s.key === C.sc) || d.scenarios[0]; C.sc = sc.key;
+  $("#st-upd").innerHTML = `${esc(pfName())} · ${m$(d.total)} · real daily prices back to 1999`;
+  document.querySelectorAll("#st-pick a").forEach(a => a.classList.toggle("on", a.dataset.v === sc.key));
+  $("#st-cards").innerHTML = d.scenarios.map(s => `<div class="scard${s.key === sc.key ? " on" : ""}" data-k="${s.key}">
+      <div class="nm"><span>${esc(s.name.toUpperCase())}</span><span class="sub">${s.start.slice(0, 7)} → ${s.end.slice(0, 7)}</span></div>
+      <div class="row"><div><span>THIS PORTFOLIO</span><b class="${sign(s.worst)}">${fmt(s.worst, 1)}%</b><span class="sub">${m$(s.worst_amt)}</span></div>
+        <div><span>S&amp;P 500</span><b class="${sign(s.bench_worst)}">${fmt(s.bench_worst, 1)}%</b></div>
+        <div><span>BACK TO EVEN</span><b>${s.rec_months != null ? fmt(s.rec_months, 0) + " mo" : "not yet"}</b><span class="sub">S&amp;P ${s.bench_rec_months != null ? fmt(s.bench_rec_months, 0) + " mo" : "—"}</span></div></div></div>`).join("")
+    + `<div class="note2">Worst point = the portfolio's lowest value during the drop, measured from the market's peak. "Back to even" counts months from the peak until the portfolio regained its starting value.</div>`;
+  $("#st-cards").querySelectorAll(".scard").forEach(el => el.onclick = () => { C.sc = el.dataset.k; renderStress(); });
+  const worse = sc.worst < sc.bench_worst - 2, better = sc.worst > sc.bench_worst + 2;
+  const lead = `In a repeat of the <b>${esc(sc.name)}</b>, this portfolio would have fallen about <b class="down">${fmt(-sc.worst, 0)}%</b> at its worst point, roughly <b class="down">${m$(-sc.worst_amt)}</b> on today's ${m$(d.total)}, ${worse ? "a deeper drop than" : better ? "a smaller drop than" : "about the same as"} the S&P 500's ${fmt(-sc.bench_worst, 0)}%. ${sc.rec_months != null ? `It would have taken about <b>${fmt(sc.rec_months, 0)} months</b> from the peak to get back to even${sc.bench_rec_months != null ? ` (S&P 500: ${fmt(sc.bench_rec_months, 0)} months)` : ""}.` : "It would not yet have fully recovered."}`;
+  const hurt = [...sc.holdings].sort((a, b) => a.pnl - b.pnl), helped = sc.holdings.filter(h => h.pnl > 0);
+  $("#st-what-title").textContent = sc.name.toUpperCase();
+  $("#st-what").innerHTML = `<p class="lead">${lead}</p><p class="note">${esc(sc.what)}</p>
+    <p class="note"><b style="color:var(--amber)">Biggest drag:</b> ${esc(hurt[0].sym)} (${m$(hurt[0].pnl)}).${helped.length ? ` <b style="color:var(--up)">Cushion:</b> ${helped.map(h => `${esc(h.sym)} ${m$(h.pnl, true)}`).join(", ")}.` : " Nothing in the portfolio rose during this drop."}</p>
+    ${sc.proxied ? `<p class="note2">${sc.proxied} holding(s) did not trade yet, so a similar fund or sector stands in (see the table). Stand-ins are approximations.</p>` : ""}`;
+  $("#st-title").textContent = `${sc.name.toUpperCase()} · PORTFOLIO vs S&P 500`;
+  $("#st-dates").textContent = `PEAK ${sc.start} · S&P LOW ${sc.bench_date}`;
+  $("#st-worst-date").textContent = `PORTFOLIO LOW ${sc.worst_date}`;
+  $("#st-hold").innerHTML = `<tr><th>HOLDING</th><th>VALUE TODAY</th><th>CHANGE</th><th>$ IMPACT</th><th style="text-align:left">DATA USED</th></tr>` + sc.holdings.map(h => `<tr>
+      <td><span class="sym">${esc(h.sym)}</span></td><td class="n">${m$(h.amt)}</td><td class="n">${pct(h.ret, 1)}</td><td class="n">${m$c(h.pnl)}</td>
+      <td class="sub" style="white-space:normal">${h.note ? esc(h.note) : "actual prices"}</td></tr>`).join("")
+    + `<tr><td><b>TOTAL</b></td><td class="n">${m$(d.total)}</td><td class="n">${pct(sc.worst, 1)}</td><td class="n">${m$c(sc.worst_amt)}</td><td></td></tr>`;
+  requestAnimationFrame(drawStress); renderTax();
+}
+function drawStress() {
+  const d = state.client.stress; if (!d || state.view !== "stress") return;
+  const sc = d.scenarios.find(s => s.key === state.client.sc);
+  drawSeries($("#st-chart"), [{ pts: sc.curve.map(c => [c.t, c.b]), color: "#4fa3ff", width: 1.4 }, { pts: sc.curve.map(c => [c.t, c.p]), color: "#ffa028", width: 2.2 }], { zero: true });
+}
+function renderTax() {
+  const C = state.client, d = C.stress; if (!d) return;
+  const rate = ["#tx-fed", "#tx-niit", "#tx-state"].reduce((a, id) => a + (num($(id).value) || 0), 0) / 100;
+  const hs = state.pf.holdings.map(h => ({ ...h, basisKnown: h.basis != null && h.basis !== "" && !isNaN(h.basis), b: h.basis != null && h.basis !== "" && !isNaN(h.basis) ? +h.basis : +h.amt }));
+  const total = hs.reduce((a, h) => a + h.amt, 0), gain = hs.reduce((a, h) => a + h.amt - h.b, 0);
+  const unknown = hs.filter(h => !h.basisKnown && h.sym !== "CASH").map(h => h.sym);
+  // 1) raise cash: pro rata vs tax-aware (sell the highest-basis holdings first)
+  const raise = Math.min(C.raise, total), f = raise / total;
+  const proGain = hs.reduce((a, h) => a + f * (h.amt - h.b), 0);
+  let left = raise, smartGain = 0; const picks = [];
+  [...hs].sort((a, b) => (a.amt - a.b) / a.amt - (b.amt - b.b) / b.amt).forEach(h => { if (left <= 0) return; const sell = Math.min(left, h.amt); left -= sell; smartGain += sell * (h.amt - h.b) / h.amt; picks.push(`${h.sym} ${m$(sell)}`); });
+  const tax = g => Math.max(0, g) * rate;
+  // 2) largest position: cost to diversify vs what it lost in this scenario
+  const sc = d.scenarios.find(s => s.key === C.sc), big = [...hs].filter(h => (d.types || {})[h.sym] === "EQUITY").sort((a, b) => b.amt - a.amt)[0] || hs[0], bigW = (d.types || {})[big.sym] === "EQUITY" ? big.amt / total : 0;
+  const bigSc = sc.holdings.find(h => h.sym === big.sym);
+  // 3) loss harvesting if this drop happened now
+  const harvest = hs.map(h => { const r = (sc.holdings.find(x => x.sym === h.sym) || {}).ret || 0; const after = h.amt * (1 + r / 100); return { sym: h.sym, loss: Math.max(0, h.b - after) }; }).filter(x => x.loss > 1000);
+  const hLoss = harvest.reduce((a, x) => a + x.loss, 0);
+  $("#tax-out").innerHTML = `
+    <div class="taxbox"><h4>1 · GAINS BUILT INTO THE PORTFOLIO TODAY</h4>
+      <div class="kv2"><span>Market value</span><span>${m$(total)}</span><span>Cost basis</span><span>${m$(total - gain)}</span><span>Unrealized gain</span><span class="${sign(gain)}">${m$(gain, true)}</span>
+      <span>Tax if everything were sold today (${fmt(rate * 100, 1)}%)</span><span class="down">${m$(tax(gain))}</span></div>
+      ${unknown.length ? `<p class="note2">No cost basis entered for ${unknown.join(", ")}: treated as no gain.</p>` : ""}</div>
+    <div class="taxbox"><h4>2 · RAISING CASH (e.g. a purchase, or rebalancing)</h4>
+      <p>Amount to raise: $<input class="taxin" id="tx-raise" value="${Math.round(C.raise).toLocaleString("en-US")}"></p>
+      <div class="kv2"><span>Sell a slice of everything (pro rata)</span><span class="down">${m$(tax(proGain))} tax</span>
+      <span>Sell highest-cost-basis holdings first</span><span class="${tax(smartGain) < tax(proGain) ? "good" : ""}">${m$(tax(smartGain))} tax</span></div>
+      <p class="note2">Tax-aware order: ${esc(picks.slice(0, 4).join(", "))}${picks.length > 4 ? "…" : ""}. ${tax(proGain) - tax(smartGain) > 500 ? `Estimated saving: <b class="good">${m$(tax(proGain) - tax(smartGain))}</b>.` : ""}${smartGain < 0 ? ` Realizes a net loss of ${m$(-smartGain)}, which can offset other gains.` : ""}</p></div>
+    ${bigW >= 0.1 && big.basisKnown ? `<div class="taxbox"><h4>3 · CONCENTRATION CHECK: ${esc(big.sym)} (${fmt(bigW * 100, 0)}% OF PORTFOLIO)</h4>
+      <p>Selling all of ${esc(big.sym)} today would realize about <b>${m$(big.amt - big.b)}</b> of gains, roughly <b class="down">${m$(tax(big.amt - big.b))}</b> in tax.</p>
+      <p>In the ${esc(sc.name)} replay, this one position ${bigSc && bigSc.pnl < 0 ? `lost about <b class="down">${m$(-bigSc.pnl)}</b> (${fmt(bigSc.ret, 0)}%)` : `changed ${m$(bigSc?.pnl, true)}`}. ${bigSc && -bigSc.pnl > tax(big.amt - big.b) ? "The drawdown risk is larger than the tax bill, which is the usual case for trimming over time, using exchange funds, charitable trusts or gifting, or hedging with options." : "Here the tax bill would exceed the drawdown, so a gradual or hedged approach may make more sense than selling all at once."}</p></div>` : ""}
+    <div class="taxbox"><h4>${bigW >= 0.1 && big.basisKnown ? 4 : 3} · IF A ${esc(sc.short)}-STYLE DROP HAPPENED NOW: TAX-LOSS HARVESTING</h4>
+      ${hLoss > 0 ? `<p>Holdings that would fall below what was paid: ${harvest.map(x => `${esc(x.sym)} ${m$(x.loss)}`).join(", ")}.</p>
+        <p>Harvesting about <b>${m$(hLoss)}</b> of losses could offset gains elsewhere, worth roughly <b class="good">${m$(hLoss * rate)}</b> in tax at these rates.</p>`
+        : `<p>No holding would fall below its cost basis, so there would be no losses to harvest. Low-basis positions cushion the tax hit but give no tax benefit in a drop.</p>`}
+      <p class="note2">Losses offset gains first, then up to $3,000 a year of ordinary income; the rest carries forward. Wash-sale rule: buying the same security back within 30 days cancels the loss, so advisors switch into a similar (not identical) fund to stay invested.</p></div>
+    <p class="note2" style="margin-top:10px">Illustrative only. Real results depend on tax lots, holding periods, other income and state residency. Talk to a tax professional before acting.</p>`;
+  $("#tx-raise").onchange = e => { C.raise = num(e.target.value) || 0; renderTax(); };
+}
+["#tx-fed", "#tx-niit", "#tx-state"].forEach(id => $(id).addEventListener("input", renderTax));
 // ---------- navigation & commands
 function load(sym) {
   state.sym = sym;
@@ -673,6 +866,8 @@ function refresh() {
   if (state.view === "ern") { loadErnCalendar(); loadErn(); } else state.ernCalLoaded = false;
   if (state.view === "fx") loadFx(); else state.fxData = null;
   if (state.view === "top") loadTop(true); else state.top.data = null;
+  if (state.view === "radar") loadRadar(true); else state.client.radar = null;
+  if (state.view === "stress") loadStress(true);
   say("Refreshed");
 }
 const PERIODS = ["1D", "5D", "1M", "3M", "6M", "1Y", "2Y", "5Y", "10Y"];
@@ -697,6 +892,12 @@ function runCommand(raw) {
   if (["TOP", "N", "NEWS", "NI", "BRIEF", "HEADLINES"].includes(head)) {
     state.top.theme = null; state.top.q = rest.join(" ").toLowerCase(); $("#top-q").value = state.top.q;
     say("Top news" + (rest.length ? `: ${rest.join(" ")}` : "")); showView("top"); return;
+  }
+  if (["RADAR", "CR", "CLIENT", "PORT", "MYNEWS", "PRTU"].includes(head)) { say("Client news radar"); showView("radar"); return pfCommand(rest); }
+  if (["STRESS", "SCEN", "SIM", "STRS", "TAX", "PSIM"].includes(head)) {
+    const y = rest.find(x => /^(19|20)\d\d$/.test(x)); say("Portfolio stress test");
+    ensureSamples().then(() => { const s = y && state.client.scenarios.find(c => c.short === y || c.start.startsWith(y) || c.end.startsWith(y)); if (s) state.client.sc = s.key;
+      showView("stress"); pfCommand(rest.filter(x => x !== y)); if (head === "TAX") $("#tax").scrollIntoView({ block: "nearest" }); }); return;
   }
   if (fxSym(head)) { showView("fx"); return fxSelect(fxSym(head)); }
   if (head === "HELP" || head === "?") return $("#help").classList.remove("hidden");
@@ -731,7 +932,7 @@ document.querySelectorAll("#top-hours a").forEach(a => a.onclick = () => { state
 $("#top-q").addEventListener("input", e => { state.top.q = e.target.value; renderTop(); });
 $("#top-q").addEventListener("keydown", e => { if (!/^F\d+$/.test(e.key) && e.key !== "Escape") e.stopPropagation(); });
 $("#top-clear").onclick = () => { state.top.theme = null; state.top.q = ""; $("#top-q").value = ""; renderTop(); };
-setInterval(() => { if (state.view === "top") loadTop(true); }, 5 * 60 * 1000);
+setInterval(() => { if (state.view === "top") loadTop(true); if (state.view === "radar" && !document.hidden) loadRadar(true); }, 5 * 60 * 1000);
 // Coming back to a tab that sat in the background (e.g. left open overnight): reload everything so it's current.
 let hiddenAt = null;
 document.addEventListener("visibilitychange", () => {
@@ -740,10 +941,20 @@ document.addEventListener("visibilitychange", () => {
   hiddenAt = null;
 });
 $("#help-close").onclick = () => $("#help").classList.add("hidden");
-const FKEYS = { F1: "SPX", F2: "FED", F3: "MOST", F4: "ERN", F5: "FX", F6: "TOP", F9: "REFRESH", F10: "HELP" };
+const FKEYS = { F1: "SPX", F2: "FED", F3: "MOST", F4: "ERN", F5: "FX", F6: "TOP", F7: "RADAR", F8: "STRESS", F9: "REFRESH", F10: "HELP" };
+// "RADAR B" loads sample B; "RADAR NVDA 500000 VOO 1000000" sets custom holdings (ticker, market value pairs)
+function pfCommand(rest) {
+  if (!rest.length) return;
+  ensureSamples().then(() => {
+    const smp = { A: "founder", B: "exec", C: "family", FOUNDER: "founder", EXEC: "exec", EXECUTIVE: "exec", FAMILY: "family" }[rest[0]];
+    if (smp) return setPf(smp);
+    const hs = []; for (let i = 0; i < rest.length - 1; i += 2) { const a = num(rest[i + 1]); if (a > 0) hs.push({ sym: rest[i], amt: a, basis: null }); }
+    if (hs.length) setPf("custom", hs); else say("Try RADAR NVDA 500000 VOO 1000000, or RADAR A / B / C for a sample");
+  });
+}
 document.addEventListener("keydown", e => {
   if (FKEYS[e.key]) { e.preventDefault(); runCommand(FKEYS[e.key]); }
-  else if (e.key === "Escape") { $("#help").classList.add("hidden"); state.sel = null; drawChart(); }
+  else if (e.key === "Escape") { $("#help").classList.add("hidden"); $("#pf-modal").classList.add("hidden"); state.sel = null; drawChart(); }
   else if (e.key === "/" && document.activeElement !== $("#cmd")) { e.preventDefault(); $("#cmd").focus(); }
   else if (document.activeElement.tagName !== "INPUT" && /^[a-zA-Z0-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey) $("#cmd").focus();
 });
@@ -763,7 +974,7 @@ chartEl.addEventListener("pointerup", e => {
   drawChart(chartX(e));
 });
 chartEl.addEventListener("pointerleave", () => { if (!state.sel?.dragging) drawChart(); });
-window.addEventListener("resize", () => { if (state.view === "fx") drawFxChart(); else if (state.view === "fed" && state.fed) renderFed(state.fed); else if (state.view === "ern" && state.ern.data) drawErnChart(state.ern.data.hist); else { drawChart(); drawEquity(); } });
+window.addEventListener("resize", () => { if (state.view === "stress") drawStress(); else if (state.view === "fx") drawFxChart(); else if (state.view === "fed" && state.fed) renderFed(state.fed); else if (state.view === "ern" && state.ern.data) drawErnChart(state.ern.data.hist); else { drawChart(); drawEquity(); } });
 setInterval(() => { $("#clock").textContent = new Date().toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }); }, 1000);
 // Live updates: prices refresh on their own every 30 s while the tab is visible (no page reload needed).
 setInterval(() => {
@@ -775,3 +986,5 @@ setInterval(() => {
 setInterval(() => { if (!document.hidden && state.view === "most") loadMovers(); }, 60 * 1000);
 
 loadMarket(); loadWatch(); load(state.sym);
+// Links like /?cmd=RADAR or /?cmd=STRESS%202022 open a screen directly.
+const startCmd = new URLSearchParams(location.search).get("cmd"); if (startCmd) runCommand(startCmd);
