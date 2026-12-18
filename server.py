@@ -48,19 +48,80 @@ ALIASES = {"SPX": "^GSPC", "SPY500": "^GSPC", "SP500": "^GSPC", "INX": "^GSPC",
 CACHE_SECONDS = 300
 
 # ---------------------------------------------------------------- helpers
-_cache: dict[str, tuple[float, object]] = {}
+# On Render's free plan the app gets 512 MB of memory and is restarted (502 errors) if it goes over.
+# There we use fewer download threads, prune the cache, and free memory when usage gets high.
+ON_RENDER = bool(os.environ.get("RENDER"))
+DL_THREADS = 8 if ON_RENDER else True
+MEM_SOFT_MB = 380      # above this, drop cached data and hand freed memory back to the system
+CACHE_MAX = 250        # most cache entries kept at once
+
+_cache: dict[str, tuple] = {}  # key -> (saved_at, value, is_demo, ttl)
+_cache_lock = threading.Lock()
+
+try:  # glibc: fewer malloc arenas means far less memory held by idle download threads
+    import ctypes
+    _libc = ctypes.CDLL("libc.so.6")
+    _libc.mallopt(-8, 2)  # M_ARENA_MAX = 2
+except Exception:  # noqa: BLE001  (not Linux/glibc, e.g. a Mac)
+    _libc = None
+
+
+def rss_mb() -> float:
+    """Memory this process is using, in MB (0 where it can't be read)."""
+    try:
+        with open("/proc/self/statm") as f:
+            return int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 1e6
+    except Exception:  # noqa: BLE001
+        return 0.0
+
+
+def free_memory(force: bool = False):
+    """Drop expired cache entries (all but the newest few if memory is high) and return memory to the OS."""
+    import gc
+    now = time.time()
+    with _cache_lock:
+        for k in [k for k, v in _cache.items() if now - v[0] > v[3]]:
+            _cache.pop(k, None)
+        high = force or rss_mb() > MEM_SOFT_MB
+        if high or len(_cache) > CACHE_MAX:
+            keep = 40 if high else CACHE_MAX
+            for k in sorted(_cache, key=lambda k: _cache[k][0])[:max(0, len(_cache) - keep)]:
+                _cache.pop(k, None)
+    gc.collect()
+    if _libc is not None:
+        try:
+            _libc.malloc_trim(0)
+        except Exception:  # noqa: BLE001
+            pass
+    if high:
+        print(f"[memory] trimmed cache, now {rss_mb():.0f} MB, {len(_cache)} entries")
+
+
+def _memory_watch():
+    while True:
+        time.sleep(30)
+        try:
+            free_memory()
+        except Exception as e:  # noqa: BLE001
+            print("[memory]", e)
+
+
+threading.Thread(target=_memory_watch, daemon=True).start()
 
 
 def cached(key, fn, ttl=CACHE_SECONDS):
     now = time.time()
     hit = _cache.get(key)
-    if hit and now - hit[0] < ttl and not (len(hit) > 2 and hit[2] and not os.environ.get("AMBERLINE_DEMO")):
+    if hit and now - hit[0] < ttl and not (hit[2] and not os.environ.get("AMBERLINE_DEMO")):
         return hit[1]
-    if hit and len(hit) > 2 and hit[2] and now - hit[0] < min(ttl, 30) and not os.environ.get("AMBERLINE_DEMO"):
+    if hit and hit[2] and now - hit[0] < min(ttl, 30) and not os.environ.get("AMBERLINE_DEMO"):
         return hit[1]  # simulated fallback: retry live data after 30 s instead of keeping it 5 min
+    if ON_RENDER and rss_mb() > MEM_SOFT_MB:
+        free_memory()
     val = fn()
     demo = (isinstance(val, dict) and val.get("demo") is True) or (isinstance(val, tuple) and len(val) == 2 and val[1] is True)
-    _cache[key] = (now, val, demo)
+    with _cache_lock:
+        _cache[key] = (now, val, demo, ttl)
     return val
 
 
@@ -194,11 +255,12 @@ def _fetch_daily(symbols: list[str], period: str = "2y", _retry: bool = False) -
             raise RuntimeError("demo mode")
         # yfinance's download() keeps shared state, so two at once can wipe each other's results.
         # Downloads take turns; big lists go in chunks so other screens aren't kept waiting.
-        for k in range(0, len(symbols), 100):
-            chunk = symbols[k:k + 100]
+        step = 50 if ON_RENDER else 100
+        for k in range(0, len(symbols), step):
+            chunk = symbols[k:k + step]
             with YF_LOCK:
                 raw = yf.download(chunk, period=period, interval="1d", auto_adjust=True,
-                                  group_by="ticker", progress=False, threads=True, timeout=20)
+                                  group_by="ticker", progress=False, threads=DL_THREADS, timeout=20)
             for s in chunk:
                 try:
                     df = raw[s] if isinstance(raw.columns, pd.MultiIndex) else raw
@@ -532,9 +594,15 @@ app.include_router(client.build_router(fetch_many, cached, norm, YF_LOCK))
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 def index():
     return FileResponse(HERE / "static" / "index.html")
+
+
+@app.api_route("/healthz", methods=["GET", "HEAD"])
+def healthz():
+    """Tiny check for Render and the keep-alive ping: answers instantly, touches no market data."""
+    return {"ok": True, "mem_mb": round(rss_mb()), "cache": len(_cache)}
 
 
 if __name__ == "__main__":
