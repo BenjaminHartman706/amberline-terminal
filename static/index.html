@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Amberline Terminal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><rect width=%2216%22 height=%2216%22 fill=%22%23ffa028%22/></svg>">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">AMBERLINE<span>TERMINAL</span></div>
+  <div class="cmd">
+    <span class="prompt">&gt;</span>
+    <input id="cmd" autocomplete="off" spellcheck="false" placeholder="Type any ticker or function and press Enter  (AAPL · SPX · FED · MOST · ERN · FX · TOP · HELP)">
+    <span class="go">GO</span>
+  </div>
+  <div class="status"><span id="feed" class="pill">CONNECTING</span><span id="clock"></span></div>
+</header>
+<nav class="fkeys">
+  <button data-cmd="SPX"><b>F1</b> S&amp;P 500</button>
+  <button data-cmd="FED" class="fedkey"><b>F2</b> FED &amp; RATES</button>
+  <button data-cmd="MOST" class="fedkey"><b>F3</b> MOVERS</button>
+  <button data-cmd="ERN" class="fedkey"><b>F4</b> EARNINGS</button>
+  <button data-cmd="FX" class="fedkey"><b>F5</b> FX &amp; DOLLAR</button>
+  <button data-cmd="TOP" class="fedkey"><b>F6</b> TOP NEWS</button>
+  <button data-cmd="REFRESH"><b>F9</b> REFRESH</button>
+  <button data-cmd="HELP"><b>F10</b> HELP</button>
+  <span id="msg" class="msg"></span>
+</nav>
+<div id="demo-banner" class="banner hidden">DEMO DATA: the live market feed could not be reached, so prices shown are simulated. Check your internet connection and press F9.</div>
+
+<main class="grid" id="eq-view">
+  <section class="col left">
+    <div class="panel" id="p-analyzer">
+      <div class="ph"><span>S&amp;P 500 MARKET ANALYZER</span><span class="tag">SPX</span></div>
+      <div class="pb" id="analyzer"><div class="loading">Loading…</div></div>
+    </div>
+    <div class="panel grow" id="p-monitor">
+      <div class="ph"><span>WORLD MARKETS</span><span class="tag">1D · YTD</span></div>
+      <div class="pb scroll"><table class="tbl" id="monitor"></table></div>
+    </div>
+    <div class="panel" id="p-sectors">
+      <div class="ph"><span>S&amp;P SECTORS</span>
+        <span class="seg" id="sector-range"><a data-k="chg_pct" class="on">1D</a><a data-k="ret_1m">1M</a><a data-k="ret_ytd">YTD</a><a data-k="ret_1y">1Y</a></span></div>
+      <div class="pb" id="sectors"></div>
+    </div>
+  </section>
+
+  <section class="col center">
+    <div class="panel grow" id="p-chart">
+      <div class="ph">
+        <span id="chart-title">CHART</span>
+        <span class="seg" id="styles"><a data-s="line">LINE</a><a data-s="candle">CANDLE</a></span>
+        <span class="seg" id="periods"><a data-p="1d">1D</a><a data-p="5d">5D</a><a data-p="1m">1M</a><a data-p="3m">3M</a><a data-p="6m">6M</a><a data-p="1y" class="on">1Y</a><a data-p="2y">2Y</a><a data-p="5y">5Y</a><a data-p="10y">10Y</a></span>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="pb chartbox"><canvas id="chart"></canvas><div id="crosshair" class="tip hidden"></div></div>
+    </div>
+    <div class="panel" id="p-backtest">
+      <div class="ph"><span id="bt-title">BACKTEST · SMA CROSSOVER</span>
+        <span class="bt-form">FAST <input id="bt-fast" value="50" size="3"> SLOW <input id="bt-slow" value="200" size="3"> YEARS <input id="bt-years" value="5" size="2"> <button id="bt-run">RUN</button></span></div>
+      <div class="pb bt">
+        <div id="bt-stats"></div>
+        <div class="bt-curve"><canvas id="equity"></canvas></div>
+        <div id="bt-trades"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="col right">
+    <div class="panel" id="p-watch">
+      <div class="ph"><span>S&amp;P 500 + RECENT LOOKUPS</span><a class="tag" id="recent-clear" title="Clear recent lookups">CLEAR</a></div>
+      <div class="pb"><table class="tbl" id="watch"></table></div>
+    </div>
+    <div class="panel" id="p-stats">
+      <div class="ph"><span id="stats-title">KEY STATS</span></div>
+      <div class="pb" id="stats"></div>
+    </div>
+    <div class="panel grow" id="p-news">
+      <div class="ph"><span id="news-title">NEWS</span></div>
+      <div class="pb scroll" id="news"></div>
+    </div>
+  </section>
+</main>
+
+<main class="grid hidden" id="fed-view">
+  <section class="col left">
+    <div class="panel" id="p-policy">
+      <div class="ph"><span>FED POLICY RATE</span><span class="tag" id="fed-asof"></span></div>
+      <div class="pb" id="fed-policy"><div class="loading">Loading Fed data…</div></div>
+    </div>
+    <div class="panel grow">
+      <div class="ph"><span>FED FUNDS vs 2Y TREASURY · 10Y</span></div>
+      <div class="legend"><span><b style="color:#ffa028">■</b> FED FUNDS TARGET</span><span><b style="color:#4fa3ff">■</b> 2Y YIELD (rate outlook)</span><span><b style="color:#3a424c">■</b> 10Y</span></div>
+      <div class="pb chartbox"><canvas id="fed-hist"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><span>MARKET-IMPLIED PATH</span><span class="tag">FROM T-BILL YIELDS</span></div>
+      <div class="pb" id="fed-implied"></div>
+    </div>
+  </section>
+  <section class="col center">
+    <div class="panel grow">
+      <div class="ph"><span>US TREASURY YIELD CURVE</span><span class="tag" id="curve-spreads"></span></div>
+      <div class="legend"><span><b style="color:#ffa028">■</b> TODAY</span><span><b style="color:#4fa3ff">■</b> 1 MONTH AGO</span><span><b style="color:#7d8692">■</b> 1 YEAR AGO</span></div>
+      <div class="pb chartbox" style="min-height:220px"><canvas id="fed-curve"></canvas></div>
+      <div class="pb"><table class="tbl" id="fed-yields"></table></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><span>2s10s SPREAD (10Y minus 2Y)</span><span class="tag">BELOW ZERO = INVERTED</span></div>
+      <div class="pb" style="position:relative;height:120px"><canvas id="fed-spread" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><span>WHAT RATES ARE MOVING</span><span class="tag" id="sens-note"></span></div>
+      <div class="pb fed-impact" id="fed-impact"></div>
+    </div>
+  </section>
+  <section class="col right">
+    <div class="panel">
+      <div class="ph"><span>INFLATION · JOBS · GROWTH</span><span class="tag">FRED</span></div>
+      <div class="pb"><table class="tbl" id="fed-macro"></table></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><span>FED PROJECTIONS (DOT PLOT MEDIANS)</span><span class="tag">SEP</span></div>
+      <div class="pb"><table class="tbl" id="fed-sep"></table><div class="sub" id="fed-meetings" style="margin-top:6px"></div></div>
+    </div>
+    <div class="panel grow">
+      <div class="ph"><span>FED &amp; BOND NEWS</span></div>
+      <div class="pb scroll" id="fed-news"></div>
+    </div>
+  </section>
+</main>
+
+<main class="view hidden" id="most-view">
+  <div class="toolbar">
+    <span class="tb-title">MOST · BIGGEST MOVERS</span>
+    <span class="tb-lab">SCOPE</span><span class="seg" id="most-scope"><a data-v="spx" class="on">S&amp;P 500</a><a data-v="us">ALL US</a></span>
+    <span class="tb-lab">PERIOD</span><span class="seg" id="most-window"><a data-v="d1" class="on">1D</a><a data-v="d5">5D</a><a data-v="m1">1M</a></span>
+    <span class="tb-lab">MIN MOVE</span><input id="most-min" value="0" size="3">%
+    <span class="tb-lab">MIN PRICE $</span><input id="most-price" value="0" size="4">
+    <button id="most-go">GO</button>
+    <span id="most-breadth" class="tb-info"></span>
+  </div>
+  <div class="grid3">
+    <div class="panel grow"><div class="ph"><span>TOP GAINERS</span><span class="tag" id="most-g-n"></span></div><div class="pb scroll"><table class="tbl" id="most-g"></table></div></div>
+    <div class="panel grow"><div class="ph"><span>TOP LOSERS</span><span class="tag" id="most-l-n"></span></div><div class="pb scroll"><table class="tbl" id="most-l"></table></div></div>
+    <div class="col">
+      <div class="panel grow"><div class="ph"><span>MOST ACTIVE · BY $ VOLUME</span></div><div class="pb scroll"><table class="tbl" id="most-a"></table></div></div>
+      <div class="panel"><div class="ph"><span>SECTOR MOVES</span><span class="tag">AVG % · UP/TOTAL</span></div><div class="pb" id="most-sec"></div></div>
+      <div class="panel"><div class="ph"><span>UNUSUAL VOLUME</span><span class="tag">TODAY vs 20-DAY AVG</span></div><div class="pb"><table class="tbl" id="most-u"></table></div></div>
+    </div>
+  </div>
+  <div class="note2" id="most-note" style="padding:0 6px"></div>
+</main>
+
+<main class="view hidden" id="ern-view">
+  <div class="toolbar">
+    <span class="tb-title" id="ern-title">ERN · EARNINGS</span>
+    <span class="tb-lab">CALENDAR</span><span class="seg" id="ern-days"><a data-v="7">7D</a><a data-v="14" class="on">14D</a><a data-v="30">30D</a></span>
+    <span class="tb-info">Type <b>ERN TICKER</b> (e.g. ERN AAPL) or click any row</span>
+  </div>
+  <div class="grid3 ern">
+    <div class="col">
+      <div class="panel"><div class="ph"><span>YOUR RECENT LOOKUPS · NEXT REPORTS</span></div><div class="pb"><table class="tbl" id="ern-wl"></table></div></div>
+      <div class="panel grow"><div class="ph"><span>EARNINGS CALENDAR · US</span><span class="tag">MKT CAP &gt; $1B</span></div><div class="pb scroll" id="ern-cal"></div></div>
+    </div>
+    <div class="col">
+      <div class="panel"><div class="ph"><span id="ern-co">NEXT REPORT</span><span class="tag" id="ern-cd"></span></div><div class="pb" id="ern-next"></div></div>
+      <div class="panel grow"><div class="ph"><span>EPS: ESTIMATE vs ACTUAL</span><span class="tag">LAST 8 QUARTERS</span></div>
+        <div class="legend"><span><b style="color:#5c6672">■</b> CONSENSUS ESTIMATE</span><span><b style="color:#2ee07a">■</b> ACTUAL (BEAT)</span><span><b style="color:#ff4d4d">■</b> ACTUAL (MISS)</span></div>
+        <div class="pb chartbox" style="min-height:180px"><canvas id="ern-chart"></canvas></div></div>
+      <div class="panel"><div class="ph"><span>EARNINGS HISTORY &amp; STOCK REACTION</span></div><div class="pb"><table class="tbl" id="ern-hist"></table></div></div>
+    </div>
+    <div class="col">
+      <div class="panel"><div class="ph"><span>EARNINGS SCORECARD</span></div><div class="pb" id="ern-score"></div></div>
+      <div class="panel"><div class="ph"><span>CONSENSUS ESTIMATES</span><span class="tag">EPS · REVENUE</span></div><div class="pb"><table class="tbl" id="ern-est"></table></div></div>
+      <div class="panel"><div class="ph"><span>ESTIMATE TREND · CURRENT QTR</span></div><div class="pb" id="ern-trend"></div></div>
+      <div class="panel grow"><div class="ph"><span>ANALYST PRICE TARGETS</span></div><div class="pb" id="ern-pt"></div></div>
+    </div>
+  </div>
+</main>
+
+<main class="view hidden" id="fx-view">
+  <div class="toolbar">
+    <span class="tb-title">FX · CURRENCIES &amp; THE DOLLAR</span>
+    <span class="tb-lab">RANK BY</span><span class="seg" id="fx-window"><a data-v="d1" class="on">1D</a><a data-v="w1">1W</a><a data-v="m1">1M</a><a data-v="ytd">YTD</a><a data-v="y1">1Y</a></span>
+    <span class="tb-info">Type a pair like <b>EURUSD</b> or <b>USDJPY</b>, or <b>DXY</b>. Click any row to chart it.</span>
+  </div>
+  <div class="grid3 fx">
+    <div class="col">
+      <div class="panel"><div class="ph"><span>US DOLLAR INDEX · DXY</span><span class="tag">ICE</span></div><div class="pb" id="fx-dxy"></div></div>
+      <div class="panel grow"><div class="ph"><span>USD vs WORLD · DOLLAR STRENGTH</span><span class="tag" id="fx-rank-lab">1D</span></div>
+        <div class="pb scroll" id="fx-rank"></div></div>
+    </div>
+    <div class="col">
+      <div class="panel grow"><div class="ph"><span id="fx-chart-title">DXY</span>
+        <span class="seg" id="fx-periods"><a data-p="1m">1M</a><a data-p="3m">3M</a><a data-p="6m">6M</a><a data-p="1y" class="on">1Y</a><a data-p="2y">2Y</a><a data-p="5y">5Y</a></span></div>
+        <div class="legend" id="fx-legend"></div>
+        <div class="pb chartbox" style="min-height:200px"><canvas id="fx-chart"></canvas></div></div>
+      <div class="panel"><div class="ph"><span>CROSS RATES · FXC</span><span class="tag">1 UNIT OF ROW = X UNITS OF COLUMN · SMALL = 1D %</span></div>
+        <div class="pb" style="overflow:auto"><table class="tbl fxc" id="fx-matrix"></table></div></div>
+    </div>
+    <div class="col">
+      <div class="panel grow"><div class="ph"><span>WORLD CURRENCIES vs USD</span><span class="tag">G10 · EMERGING</span></div>
+        <div class="pb scroll"><table class="tbl" id="fx-table"></table></div></div>
+      <div class="panel"><div class="ph"><span>CURRENCY CONVERTER</span></div>
+        <div class="pb conv"><input id="cv-amt" value="1000"> <select id="cv-from"></select> <span class="sub">→</span> <select id="cv-to"></select>
+          <div id="cv-out" class="scorebig" style="margin-top:6px"></div><div class="note2" id="cv-note"></div></div></div>
+    </div>
+  </div>
+</main>
+
+<main class="view hidden" id="top-view">
+  <div class="toolbar">
+    <span class="tb-title">TOP · MARKET NEWS TODAY</span>
+    <span class="tb-lab">WINDOW</span><span class="seg" id="top-hours"><a data-v="12">12H</a><a data-v="24" class="on">24H</a><a data-v="48">48H</a></span>
+    <span class="tb-lab">FIND</span><input id="top-q" placeholder="word or ticker" style="width:130px;text-align:left">
+    <span class="tb-info" id="top-upd">Loading headlines…</span>
+  </div>
+  <div class="grid3 top">
+    <div class="col">
+      <div class="panel"><div class="ph"><span>THE READ · TODAY IN THE MARKETS</span><span class="tag" id="top-mood"></span></div>
+        <div class="pb" id="top-brief"><div class="loading">Reading the news…</div></div></div>
+      <div class="panel"><div class="ph"><span>MARKET SNAPSHOT</span><span class="tag">1D</span></div><div class="pb" id="top-snap"></div></div>
+      <div class="panel grow"><div class="ph"><span>MARKET THEMES TODAY</span><span class="tag">CLICK TO FILTER</span></div>
+        <div class="pb scroll" id="top-themes"></div></div>
+    </div>
+    <div class="col">
+      <div class="panel grow"><div class="ph"><span id="top-title">TOP STORIES</span><a id="top-clear" class="hidden">SHOW ALL ✕</a></div>
+        <div class="pb scroll" id="top-list"></div></div>
+    </div>
+    <div class="col">
+      <div class="panel"><div class="ph"><span>STOCKS IN THE NEWS</span><span class="tag">CLICK TO CHART</span></div><div class="pb" id="top-tickers"></div></div>
+      <div class="panel grow"><div class="ph"><span>LATEST BY OUTLET</span></div>
+        <div class="pb" style="padding-bottom:0"><span class="seg wrap" id="top-outlets"></span></div>
+        <div class="pb scroll" id="top-wire"></div></div>
+      <div class="panel"><div class="ph"><span>SOURCES</span><span class="tag">PUBLIC RSS FEEDS</span></div><div class="pb" id="top-status"></div></div>
+    </div>
+  </div>
+</main>
+
+<div id="help" class="modal hidden">
+  <div class="modal-box">
+    <div class="ph"><span>HELP · COMMANDS</span><a id="help-close">ESC ✕</a></div>
+    <div class="pb">
+      <table class="tbl help">
+        <tr><td>AAPL</td><td>Load any ticker (chart, stats, news, backtest). It's added to Recent lookups.</td></tr>
+        <tr><td>SPX</td><td>S&amp;P 500 index (also MKT, SP500)</td></tr>
+        <tr><td>AAPL 5Y</td><td>Load a ticker with a chart period (1D 5D 1M 3M 6M 1Y 2Y 5Y 10Y)</td></tr>
+        <tr><td>LINE / CANDLE</td><td>Switch the main chart between a line and candlesticks</td></tr>
+        <tr><td>Drag chart</td><td>Hold and drag across the chart to see the change over that stretch (Esc or click to clear)</td></tr>
+        <tr><td>BT 20 50</td><td>Re-run the backtest with a 20-day / 50-day crossover</td></tr>
+        <tr><td>FED</td><td>Fed &amp; rates screen: policy rate, yield curve, Fed projections, inflation, jobs, news (also RATES, BONDS, MACRO, F2)</td></tr>
+        <tr><td>MOST</td><td>Biggest movers: top gainers, losers, most active (also MOV, F3)</td></tr>
+        <tr><td>ERN NVDA</td><td>Earnings: next report date, consensus EPS &amp; revenue, beat/miss history, calendar (ERN alone = calendar + current stock; also EE, EA, F4)</td></tr>
+        <tr><td>NVDA US EQUITY GP</td><td>Terminal-style syntax works too: TICKER [US EQUITY] FUNCTION, e.g. TSLA ERN, NVDA GP (chart), GOOGL EE</td></tr>
+        <tr><td>REFRESH</td><td>Reload all data (F9)</td></tr>
+        <tr><td>FX</td><td>Currencies: dollar index, USD vs world, cross rates, converter (also FXC, WCRS, F5). Type EURUSD, USDJPY or DXY for a chart; EURUSD CURNCY GP opens the full chart</td></tr>
+        <tr><td>TOP</td><td>Top market news today from WSJ, FT, Bloomberg, CNBC, MarketWatch, Yahoo, NYT and The Economist, with The Read, themes and stocks in the news (also N, NEWS, F6). TOP FED or TOP OIL filters by a word</td></tr>
+        <tr><td>F1–F6</td><td>S&amp;P 500, FED, MOST, ERN, FX, TOP</td></tr>
+        <tr><td>/</td><td>Jump to the command bar from anywhere</td></tr>
+      </table>
+      <p class="note">Data: Yahoo Finance via yfinance (free; prices update on screen about every 30 seconds, real-time for most US stocks, up to ~15 min delayed for some indexes). For education only, not investment advice. Backtests ignore trading costs and taxes.</p>
+    </div>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>
