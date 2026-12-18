@@ -325,6 +325,7 @@ function drawCurve(curve) {
 const bps = v => v == null ? `<span class="flat">—</span>` : `<span class="${sign(v)}">${v > 0 ? "+" : ""}${Math.round(v)}</span>`;
 function renderFed(f) {
   state.fed = f; setFeed(f.demo);
+  if (f.snapshot && !f.demo) { const pill = $("#feed"); if (pill) { pill.textContent = "FRED DATA AS OF " + f.snapshot; pill.title = "The St. Louis Fed's FRED site couldn't be reached from this server, so the FED screen shows its last saved FRED data. Market prices on this screen are still live."; } }
   const p = f.policy;
   if (p) {
     $("#fed-asof").textContent = "AS OF " + p.as_of;
