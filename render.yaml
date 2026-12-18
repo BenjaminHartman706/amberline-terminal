@@ -1,0 +1,14 @@
+# Render Blueprint: deploys Amberline Terminal as a free web service.
+services:
+  - type: web
+    name: amberline-terminal
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: NO_BROWSER
+        value: "1"
