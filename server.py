@@ -526,6 +526,8 @@ import fx  # noqa: E402  (FX: dollar index, currencies, cross rates)
 app.include_router(fx.build_router(fetch_many, cached, _DEMO_BASE))
 import news  # noqa: E402  (TOP: market news from several outlets)
 app.include_router(news.build_router(fetch_many, cached))
+import client  # noqa: E402  (RADAR client news radar + STRESS portfolio stress test)
+app.include_router(client.build_router(fetch_many, cached, norm, YF_LOCK))
 
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 

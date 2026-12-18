@@ -25,6 +25,10 @@ inflation and GDP); CPI, core PCE, unemployment, payrolls, GDP; mortgage rates, 
 credit spreads; how rate-sensitive assets move when the 10-year yield rises; official Fed press
 releases and rate news. Economic data comes from FRED (St. Louis Fed), free with no key.
 
+### Client screens: RADAR (F7) and STRESS (F8)
+
+Built for client conversations. They use three fictional sample portfolios (a concentrated tech founder, an executive with company stock, a diversified family office), or holdings you type in (saved only in your browser). Everything is rule-based, with no paid data, AI service or API keys, and every screen is labeled illustrative, not investment or tax advice. Fund look-through uses Yahoo's top-10 holdings, with a saved copy in `data/client_snapshot.json` (refresh it with `python client.py`). Tax defaults: 20% federal long-term rate + 3.8% NIIT + 13.3% California, all editable.
+
 ## How to run it on a Mac
 
 1. **Install Python** (one time only). Open the **Terminal** app and type `python3 --version`.
@@ -62,10 +66,12 @@ Start typing anywhere and it goes into the command bar at the top. Press Enter.
 | `TSLA US EQUITY ERN` | Terminal-style syntax also works: ticker, optional `US EQUITY`, then a function (`ERN`, `EE`, `GP`) |
 | `FX` / F5 | Currencies: US Dollar Index (DXY), USD vs 18 currencies, cross-rates matrix (`FXC`), converter. Type `EURUSD`, `USDJPY` or `DXY` to chart a pair |
 | `TOP` / `N` / F6 | Top market news today from WSJ, FT, Bloomberg, CNBC, MarketWatch, Yahoo Finance, NYT and The Economist (their public RSS feeds): The Read (auto summary), market themes, stocks in the news, latest by outlet. Headlines open the original article. `TOP FED` filters by a word |
+| `RADAR` / `CR` / F7 | Client News Radar for a portfolio of stocks and funds: news, unusual price moves and earnings dates touching those names (looking through funds to their top 10 holdings), ranked by importance to that portfolio, each with a plain-English "why it matters". `RADAR B` loads sample B; `RADAR NVDA 500000 VOO 1000000` sets your own holdings; EDIT HOLDINGS adds cost basis |
+| `STRESS` / `SCEN` / F8 | Portfolio stress test: the same portfolio replayed through 2008, 2022, 2020, 2000-02 and late 2018 with real daily prices (stand-in funds for newer tickers), vs the S&P 500, time to get back to even, plus a simple tax-impact estimate (gains built in, tax-aware selling, concentration check, loss harvesting). `STRESS 2022` jumps to a scenario |
 | `REFRESH` / F9 | Reload everything |
 | `HELP` / F10 | Command list |
 
-F1 S&P 500 · F2 FED · F3 MOST · F4 ERN · F5 FX · F6 TOP. (On a Mac laptop you may need to hold **fn**.)
+F1 S&P 500 · F2 FED · F3 MOST · F4 ERN · F5 FX · F6 TOP · F7 RADAR · F8 STRESS. (On a Mac laptop you may need to hold **fn**.)
 
 ## Notes
 
