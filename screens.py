@@ -124,7 +124,7 @@ def build_router(fetch_many, cached, history, norm, NAMES, WATCHLIST):
     def spx_cached(wait=75):
         """Serve the last S&P 500 scan right away and refresh it in the background when it is over
         5 minutes old. With no scan yet, wait up to `wait` seconds; returns None if it isn't ready."""
-        if _spx["data"] is None or _time.time() - _spx["t"] > 120:
+        if _spx["data"] is None or _time.time() - _spx["t"] > 300:
             _ensure_scan()
         if _spx["data"] is None:
             deadline = _time.time() + wait
@@ -346,8 +346,9 @@ def build_router(fetch_many, cached, history, norm, NAMES, WATCHLIST):
         return out
 
     def warm():  # pre-load the S&P 500 scan in the background so MOST opens fast
+        import os
         import time
-        time.sleep(3)
+        time.sleep(90 if os.environ.get("RENDER") else 3)  # let the first visitor's page load first
         try:
             spx_cached()
         except Exception as e:
