@@ -1,0 +1,859 @@
+{
+ "as_of": "2026-12-17",
+ "etf": {
+  "GLD": [],
+  "IBIT": [],
+  "IVV": [
+   {
+    "sym": "AAPL",
+    "name": "Apple Inc",
+    "pct": 0.0815
+   },
+   {
+    "sym": "NVDA",
+    "name": "NVIDIA Corp",
+    "pct": 0.05824
+   },
+   {
+    "sym": "MSFT",
+    "name": "Microsoft Corp",
+    "pct": 0.05707
+   },
+   {
+    "sym": "AMZN",
+    "name": "Amazon.com Inc",
+    "pct": 0.04007
+   },
+   {
+    "sym": "GOOGL",
+    "name": "Alphabet Inc Class A",
+    "pct": 0.02732
+   },
+   {
+    "sym": "AVGO",
+    "name": "Broadcom Inc",
+    "pct": 0.02434
+   },
+   {
+    "sym": "META",
+    "name": "Meta Platforms Inc Class A",
+    "pct": 0.02204
+   },
+   {
+    "sym": "GOOG",
+    "name": "Alphabet Inc Class C",
+    "pct": 0.02188
+   },
+   {
+    "sym": "TSLA",
+    "name": "Tesla Inc",
+    "pct": 0.01839
+   },
+   {
+    "sym": "LLY",
+    "name": "Eli Lilly and Co",
+    "pct": 0.0176
+   }
+  ],
+  "QQQ": [
+   {
+    "sym": "AAPL",
+    "name": "Apple Inc",
+    "pct": 0.08804
+   },
+   {
+    "sym": "NVDA",
+    "name": "NVIDIA Corp",
+    "pct": 0.06265
+   },
+   {
+    "sym": "MSFT",
+    "name": "Microsoft Corp",
+    "pct": 0.06165
+   },
+   {
+    "sym": "AMZN",
+    "name": "Amazon.com Inc",
+    "pct": 0.04756
+   },
+   {
+    "sym": "TSLA",
+    "name": "Tesla Inc",
+    "pct": 0.03704
+   },
+   {
+    "sym": "MU",
+    "name": "Micron Technology Inc",
+    "pct": 0.03668
+   },
+   {
+    "sym": "AMD",
+    "name": "Advanced Micro Devices Inc",
+    "pct": 0.03285
+   },
+   {
+    "sym": "META",
+    "name": "Meta Platforms Inc Class A",
+    "pct": 0.0321
+   },
+   {
+    "sym": "WMT",
+    "name": "Walmart Inc",
+    "pct": 0.02975
+   },
+   {
+    "sym": "GOOGL",
+    "name": "Alphabet Inc Class A",
+    "pct": 0.02951
+   }
+  ],
+  "SCHD": [
+   {
+    "sym": "PG",
+    "name": "Procter & Gamble Co",
+    "pct": 0.04567
+   },
+   {
+    "sym": "HD",
+    "name": "The Home Depot Inc",
+    "pct": 0.04435
+   },
+   {
+    "sym": "TXN",
+    "name": "Texas Instruments Inc",
+    "pct": 0.04315
+   },
+   {
+    "sym": "KO",
+    "name": "Coca-Cola Co",
+    "pct": 0.04306
+   },
+   {
+    "sym": "AMGN",
+    "name": "Amgen Inc",
+    "pct": 0.04176
+   },
+   {
+    "sym": "QCOM",
+    "name": "Qualcomm Inc",
+    "pct": 0.04115
+   },
+   {
+    "sym": "PEP",
+    "name": "PepsiCo Inc",
+    "pct": 0.04014
+   },
+   {
+    "sym": "CVX",
+    "name": "Chevron Corp",
+    "pct": 0.03913
+   },
+   {
+    "sym": "COP",
+    "name": "ConocoPhillips",
+    "pct": 0.03884
+   },
+   {
+    "sym": "ABT",
+    "name": "Abbott Laboratories",
+    "pct": 0.03816
+   }
+  ],
+  "SPY": [
+   {
+    "sym": "AAPL",
+    "name": "Apple Inc",
+    "pct": 0.08151
+   },
+   {
+    "sym": "NVDA",
+    "name": "NVIDIA Corp",
+    "pct": 0.05825
+   },
+   {
+    "sym": "MSFT",
+    "name": "Microsoft Corp",
+    "pct": 0.05708
+   },
+   {
+    "sym": "AMZN",
+    "name": "Amazon.com Inc",
+    "pct": 0.04007
+   },
+   {
+    "sym": "GOOGL",
+    "name": "Alphabet Inc Class A",
+    "pct": 0.02733
+   },
+   {
+    "sym": "AVGO",
+    "name": "Broadcom Inc",
+    "pct": 0.02435
+   },
+   {
+    "sym": "META",
+    "name": "Meta Platforms Inc Class A",
+    "pct": 0.02204
+   },
+   {
+    "sym": "GOOG",
+    "name": "Alphabet Inc Class C",
+    "pct": 0.02188
+   },
+   {
+    "sym": "TSLA",
+    "name": "Tesla Inc",
+    "pct": 0.0184
+   },
+   {
+    "sym": "LLY",
+    "name": "Eli Lilly and Co",
+    "pct": 0.0176
+   }
+  ],
+  "VEA": [
+   {
+    "sym": "005930.KQ",
+    "name": "Samsung Electronics Co Ltd",
+    "pct": 0.02193
+   },
+   {
+    "sym": "000660.KQ",
+    "name": "SK hynix Inc",
+    "pct": 0.01765
+   },
+   {
+    "sym": "ASML.AS",
+    "name": "ASML Holding NV",
+    "pct": 0.01654
+   },
+   {
+    "sym": "ROP.SW",
+    "name": "Roche Holding AG Ordinary Shares new",
+    "pct": 0.01105
+   },
+   {
+    "sym": "HSBA-L",
+    "name": "HSBC Holdings PLC",
+    "pct": 0.00919
+   },
+   {
+    "sym": "NOVN.SW",
+    "name": "Novartis AG Registered Shares",
+    "pct": 0.00914
+   },
+   {
+    "sym": "SHEL-L",
+    "name": "Shell PLC",
+    "pct": 0.00911
+   },
+   {
+    "sym": "AZN-L",
+    "name": "AstraZeneca PLC",
+    "pct": 0.00887
+   },
+   {
+    "sym": "NESN.SW",
+    "name": "Nestle SA",
+    "pct": 0.00868
+   },
+   {
+    "sym": "RY",
+    "name": "Royal Bank of Canada",
+    "pct": 0.00857
+   }
+  ],
+  "VNQ": [
+   {
+    "sym": "VRTPX",
+    "name": "Vanguard Real Estate II Index",
+    "pct": 0.14564
+   },
+   {
+    "sym": "WELL",
+    "name": "Welltower Inc",
+    "pct": 0.09316
+   },
+   {
+    "sym": "PLD",
+    "name": "Prologis Inc",
+    "pct": 0.06404
+   },
+   {
+    "sym": "EQIX",
+    "name": "Equinix Inc",
+    "pct": 0.05161
+   },
+   {
+    "sym": "AMT",
+    "name": "American Tower Corp",
+    "pct": 0.04575
+   },
+   {
+    "sym": "SPG",
+    "name": "Simon Property Group Inc",
+    "pct": 0.04014
+   },
+   {
+    "sym": "DLR",
+    "name": "Digital Realty Trust Inc",
+    "pct": 0.03238
+   },
+   {
+    "sym": "PSA",
+    "name": "Public Storage",
+    "pct": 0.0298
+   },
+   {
+    "sym": "O",
+    "name": "Realty Income Corp",
+    "pct": 0.02978
+   },
+   {
+    "sym": "VMRK",
+    "name": "Vivmark Residential",
+    "pct": 0.0248
+   }
+  ],
+  "VOO": [
+   {
+    "sym": "AAPL",
+    "name": "Apple Inc",
+    "pct": 0.08158
+   },
+   {
+    "sym": "NVDA",
+    "name": "NVIDIA Corp",
+    "pct": 0.05829
+   },
+   {
+    "sym": "MSFT",
+    "name": "Microsoft Corp",
+    "pct": 0.05712
+   },
+   {
+    "sym": "AMZN",
+    "name": "Amazon.com Inc",
+    "pct": 0.0401
+   },
+   {
+    "sym": "GOOGL",
+    "name": "Alphabet Inc Class A",
+    "pct": 0.02738
+   },
+   {
+    "sym": "AVGO",
+    "name": "Broadcom Inc",
+    "pct": 0.02436
+   },
+   {
+    "sym": "META",
+    "name": "Meta Platforms Inc Class A",
+    "pct": 0.02206
+   },
+   {
+    "sym": "GOOG",
+    "name": "Alphabet Inc Class C",
+    "pct": 0.02187
+   },
+   {
+    "sym": "TSLA",
+    "name": "Tesla Inc",
+    "pct": 0.01841
+   },
+   {
+    "sym": "LLY",
+    "name": "Eli Lilly and Co",
+    "pct": 0.01762
+   }
+  ],
+  "VTI": [
+   {
+    "sym": "AAPL",
+    "name": "Apple Inc",
+    "pct": 0.07307
+   },
+   {
+    "sym": "MSFT",
+    "name": "Microsoft Corp",
+    "pct": 0.05117
+   },
+   {
+    "sym": "NVDA",
+    "name": "NVIDIA Corp",
+    "pct": 0.0494
+   },
+   {
+    "sym": "AMZN",
+    "name": "Amazon.com Inc",
+    "pct": 0.03552
+   },
+   {
+    "sym": "GOOGL",
+    "name": "Alphabet Inc Class A",
+    "pct": 0.02454
+   },
+   {
+    "sym": "AVGO",
+    "name": "Broadcom Inc",
+    "pct": 0.02182
+   },
+   {
+    "sym": "META",
+    "name": "Meta Platforms Inc Class A",
+    "pct": 0.01976
+   },
+   {
+    "sym": "GOOG",
+    "name": "Alphabet Inc Class C",
+    "pct": 0.01935
+   },
+   {
+    "sym": "LLY",
+    "name": "Eli Lilly and Co",
+    "pct": 0.01671
+   },
+   {
+    "sym": "TSLA",
+    "name": "Tesla Inc",
+    "pct": 0.0165
+   }
+  ],
+  "VWO": [
+   {
+    "sym": "2330.TW",
+    "name": "Taiwan Semiconductor Manufacturing Co Ltd",
+    "pct": 0.14923
+   },
+   {
+    "sym": "0700.HK",
+    "name": "Tencent Holdings Ltd",
+    "pct": 0.02503
+   },
+   {
+    "sym": "9988.HK",
+    "name": "Alibaba Group Holding Ltd Ordinary Shares",
+    "pct": 0.01852
+   },
+   {
+    "sym": "2454.TW",
+    "name": "MediaTek Inc",
+    "pct": 0.01588
+   },
+   {
+    "sym": "00939",
+    "name": "China Construction Bank Corp Class H",
+    "pct": 0.01011
+   },
+   {
+    "sym": "HDFCBANK.NS",
+    "name": "HDFC Bank Ltd",
+    "pct": 0.00954
+   },
+   {
+    "sym": "RELIANCE.NS",
+    "name": "Reliance Industries Ltd",
+    "pct": 0.00891
+   },
+   {
+    "sym": "ICICIBANK.NS",
+    "name": "ICICI Bank Ltd",
+    "pct": 0.00851
+   },
+   {
+    "sym": "2317.TW",
+    "name": "Hon Hai Precision Industry Co Ltd",
+    "pct": 0.00747
+   },
+   {
+    "sym": "01398",
+    "name": "Industrial And Commercial Bank Of China Ltd Class H",
+    "pct": 0.00692
+   }
+  ],
+  "VXUS": [
+   {
+    "sym": "2330.TW",
+    "name": "Taiwan Semiconductor Manufacturing Co Ltd",
+    "pct": 0.04012
+   },
+   {
+    "sym": "005930.KQ",
+    "name": "Samsung Electronics Co Ltd",
+    "pct": 0.016
+   },
+   {
+    "sym": "000660.KQ",
+    "name": "SK hynix Inc",
+    "pct": 0.01288
+   },
+   {
+    "sym": "ASML.AS",
+    "name": "ASML Holding NV",
+    "pct": 0.01205
+   },
+   {
+    "sym": "ROP.SW",
+    "name": "Roche Holding AG Ordinary Shares new",
+    "pct": 0.00805
+   },
+   {
+    "sym": "0700.HK",
+    "name": "Tencent Holdings Ltd",
+    "pct": 0.00671
+   },
+   {
+    "sym": "HSBA-L",
+    "name": "HSBC Holdings PLC",
+    "pct": 0.0067
+   },
+   {
+    "sym": "NOVN.SW",
+    "name": "Novartis AG Registered Shares",
+    "pct": 0.00666
+   },
+   {
+    "sym": "SHEL-L",
+    "name": "Shell PLC",
+    "pct": 0.00664
+   },
+   {
+    "sym": "AZN-L",
+    "name": "AstraZeneca PLC",
+    "pct": 0.00646
+   }
+  ]
+ },
+ "info": {
+  "000660.KQ": {
+   "name": "000660.KQ,0P0000AZ1B,4519170",
+   "type": "MUTUALFUND",
+   "sector": ""
+  },
+  "005930.KQ": {
+   "name": "005930.KQ,0P0000B2XZ,18569122",
+   "type": "MUTUALFUND",
+   "sector": ""
+  },
+  "0700.HK": {
+   "name": "TENCENT",
+   "type": "EQUITY",
+   "sector": "Communication Services"
+  },
+  "2317.TW": {
+   "name": "HON HAI PRECISION INDUSTRY",
+   "type": "EQUITY",
+   "sector": "Technology"
+  },
+  "2330.TW": {
+   "name": "TAIWAN SEMICONDUCTOR MANUFACTUR",
+   "type": "EQUITY",
+   "sector": "Technology"
+  },
+  "2454.TW": {
+   "name": "MEDIATEK INC",
+   "type": "EQUITY",
+   "sector": "Technology"
+  },
+  "9988.HK": {
+   "name": "BABA-W",
+   "type": "EQUITY",
+   "sector": "Consumer Cyclical"
+  },
+  "AAPL": {
+   "name": "Apple Inc.",
+   "type": "EQUITY",
+   "sector": "Technology"
+  },
+  "ABT": {
+   "name": "Abbott Laboratories",
+   "type": "EQUITY",
+   "sector": "Healthcare"
+  },
+  "AGG": {
+   "name": "iShares Core U.S. Aggregate Bon",
+   "type": "ETF",
+   "sector": "Intermediate Core Bond"
+  },
+  "AMD": {
+   "name": "Advanced Micro Devices, Inc.",
+   "type": "EQUITY",
+   "sector": "Technology"
+  },
+  "AMGN": {
+   "name": "Amgen Inc.",
+   "type": "EQUITY",
+   "sector": "Healthcare"
+  },
+  "AMT": {
+   "name": "American Tower Corporation (REI",
+   "type": "EQUITY",
+   "sector": "Real Estate"
+  },
+  "AMZN": {
+   "name": "Amazon.com, Inc.",
+   "type": "EQUITY",
+   "sector": "Consumer Cyclical"
+  },
+  "ASML.AS": {
+   "name": "ASML HOLDING",
+   "type": "EQUITY",
+   "sector": "Technology"
+  },
+  "AVGO": {
+   "name": "Broadcom Inc.",
+   "type": "EQUITY",
+   "sector": "Technology"
+  },
+  "BIL": {
+   "name": "State Street SPDR Bloomberg 1-3",
+   "type": "ETF",
+   "sector": "Ultrashort Bond"
+  },
+  "BND": {
+   "name": "Vanguard Total Bond Market ETF",
+   "type": "ETF",
+   "sector": "Intermediate Core Bond"
+  },
+  "BRK-B": {
+   "name": "Berkshire Hathaway Inc. New",
+   "type": "EQUITY",
+   "sector": "Financial Services"
+  },
+  "COP": {
+   "name": "ConocoPhillips",
+   "type": "EQUITY",
+   "sector": "Energy"
+  },
+  "CVX": {
+   "name": "Chevron Corporation",
+   "type": "EQUITY",
+   "sector": "Energy"
+  },
+  "DLR": {
+   "name": "Digital Realty Trust, Inc.",
+   "type": "EQUITY",
+   "sector": "Real Estate"
+  },
+  "EQIX": {
+   "name": "Equinix, Inc.",
+   "type": "EQUITY",
+   "sector": "Real Estate"
+  },
+  "GLD": {
+   "name": "SPDR Gold Shares",
+   "type": "ETF",
+   "sector": "Commodities Focused"
+  },
+  "GOOG": {
+   "name": "Alphabet Inc.",
+   "type": "EQUITY",
+   "sector": "Communication Services"
+  },
+  "GOOGL": {
+   "name": "Alphabet Inc.",
+   "type": "EQUITY",
+   "sector": "Communication Services"
+  },
+  "HD": {
+   "name": "Home Depot, Inc. (The)",
+   "type": "EQUITY",
+   "sector": "Consumer Cyclical"
+  },
+  "HDFCBANK.NS": {
+   "name": "HDFC BANK LTD",
+   "type": "EQUITY",
+   "sector": "Financial Services"
+  },
+  "ICICIBANK.NS": {
+   "name": "ICICI BANK LTD.",
+   "type": "EQUITY",
+   "sector": "Financial Services"
+  },
+  "JNJ": {
+   "name": "Johnson & Johnson",
+   "type": "EQUITY",
+   "sector": "Healthcare"
+  },
+  "JPM": {
+   "name": "JP Morgan Chase & Co.",
+   "type": "EQUITY",
+   "sector": "Financial Services"
+  },
+  "KO": {
+   "name": "Coca-Cola Company (The)",
+   "type": "EQUITY",
+   "sector": "Consumer Defensive"
+  },
+  "LLY": {
+   "name": "Eli Lilly and Company",
+   "type": "EQUITY",
+   "sector": "Healthcare"
+  },
+  "META": {
+   "name": "Meta Platforms, Inc.",
+   "type": "EQUITY",
+   "sector": "Communication Services"
+  },
+  "MSFT": {
+   "name": "Microsoft Corporation",
+   "type": "EQUITY",
+   "sector": "Technology"
+  },
+  "MU": {
+   "name": "Micron Technology, Inc.",
+   "type": "EQUITY",
+   "sector": "Technology"
+  },
+  "MUB": {
+   "name": "iShares National Muni Bond ETF",
+   "type": "ETF",
+   "sector": "Muni National Interm"
+  },
+  "NESN.SW": {
+   "name": "NESTLE N",
+   "type": "EQUITY",
+   "sector": "Consumer Defensive"
+  },
+  "NOVN.SW": {
+   "name": "NOVARTIS N",
+   "type": "EQUITY",
+   "sector": "Healthcare"
+  },
+  "NVDA": {
+   "name": "NVIDIA Corporation",
+   "type": "EQUITY",
+   "sector": "Technology"
+  },
+  "O": {
+   "name": "Realty Income Corporation",
+   "type": "EQUITY",
+   "sector": "Real Estate"
+  },
+  "PEP": {
+   "name": "Pepsico, Inc.",
+   "type": "EQUITY",
+   "sector": "Consumer Defensive"
+  },
+  "PG": {
+   "name": "Procter & Gamble Company (The)",
+   "type": "EQUITY",
+   "sector": "Consumer Defensive"
+  },
+  "PLD": {
+   "name": "Prologis, Inc.",
+   "type": "EQUITY",
+   "sector": "Real Estate"
+  },
+  "PSA": {
+   "name": "Public Storage",
+   "type": "EQUITY",
+   "sector": "Real Estate"
+  },
+  "QCOM": {
+   "name": "QUALCOMM Incorporated",
+   "type": "EQUITY",
+   "sector": "Technology"
+  },
+  "QQQ": {
+   "name": "Invesco QQQ Trust, Series 1",
+   "type": "ETF",
+   "sector": "Large Growth"
+  },
+  "RELIANCE.NS": {
+   "name": "RELIANCE INDUSTRIES LTD",
+   "type": "EQUITY",
+   "sector": "Energy"
+  },
+  "ROP.SW": {
+   "name": "ROCHE PS",
+   "type": "EQUITY",
+   "sector": "Healthcare"
+  },
+  "RY": {
+   "name": "Royal Bank Of Canada",
+   "type": "EQUITY",
+   "sector": "Financial Services"
+  },
+  "SCHD": {
+   "name": "Schwab US Dividend Equity ETF",
+   "type": "ETF",
+   "sector": "Large Value"
+  },
+  "SGOV": {
+   "name": "iShares 0-3 Month Treasury Bond",
+   "type": "ETF",
+   "sector": "Ultrashort Bond"
+  },
+  "SPG": {
+   "name": "Simon Property Group, Inc.",
+   "type": "EQUITY",
+   "sector": "Real Estate"
+  },
+  "TSLA": {
+   "name": "Tesla, Inc.",
+   "type": "EQUITY",
+   "sector": "Consumer Cyclical"
+  },
+  "TXN": {
+   "name": "Texas Instruments Incorporated",
+   "type": "EQUITY",
+   "sector": "Technology"
+  },
+  "VEA": {
+   "name": "Vanguard FTSE Developed Markets",
+   "type": "ETF",
+   "sector": "Foreign Large Blend"
+  },
+  "VMRK": {
+   "name": "Vivmark Residential",
+   "type": "EQUITY",
+   "sector": "Real Estate"
+  },
+  "VNQ": {
+   "name": "Vanguard Real Estate ETF",
+   "type": "ETF",
+   "sector": "Real Estate"
+  },
+  "VOO": {
+   "name": "Vanguard S&P 500 ETF",
+   "type": "ETF",
+   "sector": "Large Blend"
+  },
+  "VRTPX": {
+   "name": "Vanguard Real Estate II Index F",
+   "type": "MUTUALFUND",
+   "sector": ""
+  },
+  "VTEB": {
+   "name": "Vanguard Tax-Exempt Bond ETF",
+   "type": "ETF",
+   "sector": "Muni National Interm"
+  },
+  "VTI": {
+   "name": "Vanguard Morningstar Total Stoc",
+   "type": "ETF",
+   "sector": "Large Blend"
+  },
+  "VXUS": {
+   "name": "Vanguard Total International St",
+   "type": "ETF",
+   "sector": "Foreign Large Blend"
+  },
+  "WELL": {
+   "name": "Welltower Inc.",
+   "type": "EQUITY",
+   "sector": "Real Estate"
+  },
+  "WMT": {
+   "name": "Walmart Inc.",
+   "type": "EQUITY",
+   "sector": "Consumer Defensive"
+  },
+  "XOM": {
+   "name": "ExxonMobil Holdings Corporation",
+   "type": "EQUITY",
+   "sector": "Energy"
+  }
+ }
+}
